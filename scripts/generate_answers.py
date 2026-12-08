@@ -120,7 +120,7 @@ def generate(args: argparse.Namespace, run: Run) -> list[Record]:
     records, rankings = [], []
     for i, (q, hits) in enumerate(zip(chosen, retrieved, strict=True), start=1):
         evidence = hits[: gen_cfg.context_passages]  # exactly what the model is shown
-        prompt = build_prompt(args.lang, q.question, evidence)
+        prompt = build_prompt(gen_cfg.prompt_template, q.question, evidence)
         rankings.append(retrieval_row(q.qa_id, q.gold_passage_id, hits))
         start = time.perf_counter()
         gen, cached = generator.generate(prompt)

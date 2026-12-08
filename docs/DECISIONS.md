@@ -497,3 +497,23 @@ Short ADR-style records of every non-obvious choice. Newest last. Each entry: co
   - B5 is reported as `zero_shot` beside B2.
   - Its errors mix translation, alignment and detector errors. That mix is the point of a translate-test baseline, and the alignment fallback count shows how much of it comes from projection.
   - The notebook runs B5 in the same command as ours, B1 and B2 (`--b2 b2_lettuce --b5 b5_translate`), on the same pilot. Their numbers should match the committed run, and any difference is reported. `--b5` alone does not run B2.
+
+## D-037 · Demo-only generator: Phi-4-mini, opt-in (2026-12-08)
+
+- **Context.** On CPU, answer generation is prefill-bound and dominates a live check. Qwen3's tokenizer needs about 0.93 tokens per Devanagari character, Phi-4-mini about 0.3.
+- **Decision.** `configs/generation/demo_phi4mini.yaml` (`phi4-mini:latest`, Ollama digest pinned, MIT, `hi_sentence` template) is available to the **demo only**, selected with `DEMO_GENERATOR=demo_phi4mini`. The default stays `m0` (pinned Qwen3-4B-Instruct-2507). The paper's experiments use `m0`. Phi-4-mini results are never mixed into them.
+- **Measured** on the same 20 IndicQA Hindi questions (14 answerable, 6 unanswerable), one laptop CPU, by `scripts/compare_generator_runs.py` (`results/demo_generator/comparison.json`; runs `20261208-092819-phi4mini-demo-7938d4f0` and `20261208-093722-qwen-same20-2ce935f3`). Gold match is a normalised substring test, so it undercounts both models.
+
+| | Phi-4-mini | Qwen3 (m0) |
+|---|---|---|
+| seconds per question, median / total | 21 / 494 | 113 / 2533 |
+| answerable: gold text in answer | 7 of 14 | 9 of 14 |
+| answerable: refused | 1 | 3 |
+| unanswerable: refused | 1 of 6 | 5 of 6 |
+| median answer length (chars) | 18 | 58 |
+
+  Qwen's timings were taken with other CPU load on the machine, so its speed gap is somewhat overstated.
+- **Consequence.** Phi-4-mini is about 5x faster but gives bare fragments and mostly answers questions the passages cannot answer. Qwen refuses correctly far more often but is slower and sometimes refuses wrongly. That is a quality trade-off, so Phi stays opt-in.
+- **Related:** `configs/refusals.yaml` gained a pattern for "...अनुच्छेद में ... नहीं दिया गया" wording seen from both models, so such non-answers are no longer checked as claims (D-029).
+- **Open:** `hi_sentence.txt` needs native-speaker review like the other templates. No HF revision is pinned for the Phi weights (Ollama digest only).
+

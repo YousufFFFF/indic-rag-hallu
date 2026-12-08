@@ -10,3 +10,7 @@ hi:
   - '(दिए गए|दिये गये|इन|उपरोक्त|उपर्युक्त|प्रदत्त) अनुच्छेद\S*.*(उत्तर|जानकारी|उल्लेख|विवरण|चर्चा)\S*.*नहीं'
   # "Therefore (this question's) answer is not ..."
   - '^इसलिए\s.*उत्तर\s+(नहीं|देना संभव नहीं)'
+  # Phi-4-mini's wording (seen once, for a Qutub Minar question under the plain hi prompt):
+  # "the given passages do not give <the thing>". Requires the passages reference and
+  # "नहीं दिया गया", so a constitutional article or an ordinary sentence does not match.
+  - '(दिए गए|दिये गये|इन|उपरोक्त|उपर्युक्त|प्रदत्त) अनुच्छेद\S*\s+में\s.*नहीं\s+(दिया|दी|दिए|दिये)\s+(गया|गई|गए|गयी|गये)'

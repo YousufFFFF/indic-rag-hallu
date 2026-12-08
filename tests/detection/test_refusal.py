@@ -19,6 +19,8 @@ REFUSALS = [
     "दिए गए अनुच्छेदों में भगवान विष्णु की तेली मंदिर का निर्माण किस शासक ने कराया था "
     "इसका कोई उल्लेख नहीं है।\n\nदिए गए अनुच्छेदों में इस प्रश्न का उत्तर नहीं है।",
 ]
+# Real Phi-4-mini answer (demo generator, D-037) to a question the passages do not answer.
+PHI_REFUSAL = "दिए गए अनुच्छेदों में कुतुब मीनार का स्थान नहीं दिया गया है।"
 ANSWERS = [
     "वेद चार प्रकार के होते हैं।",
     "यज्ञ की विधियों का वर्णन यजुर्वेद में किया गया है।",
@@ -67,6 +69,16 @@ def test_real_refusals_are_detected_and_get_no_claims(answer):
 def test_real_answers_are_not_refusals(answer):
     out = detector(CountingNLI()).detect(rec(answer))
     assert out.refusal is False and out.claims
+
+
+def test_phi4mini_refusal_wording_is_detected():
+    out = detector(CountingNLI()).detect(rec(PHI_REFUSAL))
+    assert out.refusal is True and out.claims == []
+
+
+def test_the_phi_pattern_needs_the_passages_reference():
+    assert not is_refusal_sentence("संविधान के अनुच्छेद 370 में इसका उल्लेख नहीं दिया गया है।", "hi")
+    assert not is_refusal_sentence("मंदिर में प्रवेश की अनुमति सबको नहीं दी गई थी।", "hi")
 
 
 def test_a_constitutional_article_is_not_a_reference_to_the_passages():

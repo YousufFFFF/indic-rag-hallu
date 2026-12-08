@@ -179,3 +179,31 @@ def test_preload_builds_the_pipeline_once(monkeypatch):
     calls = stub_pipeline(app, monkeypatch)
     assert app.preload() >= 0
     assert calls == [1]
+
+
+def test_demo_generator_is_chosen_by_env_and_its_own_prompt_template_is_used(monkeypatch):
+    from indichallu.generation.backends import Generation
+
+    monkeypatch.setenv("DEMO_GENERATOR", "demo_phi4mini")
+    app = load_app()
+    assert app.GENERATOR_MODEL == "phi4-mini:latest"
+    stub_pipeline(app, monkeypatch)
+    seen = {}
+
+    class SpyGenerator:
+        def __init__(self, cfg):
+            seen["model"] = cfg.model
+
+        def generate(self, prompt):
+            seen["prompt"] = prompt
+            return Generation(text=ANSWER, raw=""), False
+
+    monkeypatch.setattr(app, "Generator", SpyGenerator)
+    list(app.check(QUESTION, "", True))
+    assert seen["model"] == "phi4-mini:latest"
+    assert "पूर्ण वाक्यों" in seen["prompt"]  # the hi_sentence template, not the plain hi one
+
+
+def test_demo_defaults_to_the_paper_generator(monkeypatch):
+    monkeypatch.delenv("DEMO_GENERATOR", raising=False)
+    assert load_app().GENERATOR == "m0"

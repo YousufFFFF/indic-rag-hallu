@@ -56,6 +56,9 @@ from indichallu.viz import (
 LANG = "hi"
 EMBEDDER = os.environ.get("DEMO_EMBEDDER", "me5-small")
 DETECTION = "m1"
+# Which generator the "Generate" option uses: configs/generation/<name>.yaml (D-037).
+GENERATOR = os.environ.get("DEMO_GENERATOR", "m0")
+GENERATOR_MODEL = load_generator_config(GENERATOR).model
 PROTOCOL = "m1"  # refusals are their own outcome (D-029), as in the evaluation
 VAL_SUMMARY = REPO_ROOT / "results" / "m1" / f"val_{LANG}.json"
 EXAMPLES = Path(__file__).resolve().parent / "examples.json"
@@ -160,6 +163,7 @@ def check(question: str, answer: str, generate: bool):
         raise gr.Error("प्रश्न लिखें / enter a question")
     seconds: dict[str, float] = {}
     notes: dict[str, str] = {}
+    gen_cfg = load_generator_config(GENERATOR)
     t_all = time.perf_counter()
 
     def view(message: str, answer_html: str = "", passages_html: str = ""):
@@ -189,9 +193,10 @@ def check(question: str, answer: str, generate: bool):
 
     if generate:
         t0 = time.perf_counter()
-        gen_cfg = load_generator_config("m0")
         generation, from_cache = yield from run_with_ticker(
-            lambda: Generator(gen_cfg).generate(build_prompt(LANG, question, hits)),
+            lambda: Generator(gen_cfg).generate(
+                build_prompt(gen_cfg.prompt_template, question, hits)
+            ),
             lambda m: view(m, passages_html=passages_html),
             "Generating the answer",
         )
@@ -218,7 +223,7 @@ def check(question: str, answer: str, generate: bool):
         question=question,
         retrieved=hits,
         answer=answer.strip(),
-        generator=load_generator_config("m0").record_info() if generate else None,
+        generator=gen_cfg.record_info() if generate else None,
     )
     detected = yield from run_with_ticker(
         lambda: detector.detect(record),
@@ -277,9 +282,7 @@ with gr.Blocks(title="IndicRAG-Hallu demo") as demo:
             q = gr.Textbox(label="प्रश्न (question)", value=START[1])
             a = gr.Textbox(label="उत्तर (answer to check)", lines=3, value=START[2])
             with gr.Row():
-                g = gr.Checkbox(
-                    label="Generate the answer with the local LLM (1–4 min more on CPU)"
-                )
+                g = gr.Checkbox(label=f"Generate the answer with the local LLM ({GENERATOR_MODEL})")
                 btn = gr.Button("Check (live, ~20 s on CPU)", variant="primary")
         with gr.Column(scale=2):
             pick = gr.Dropdown(LABELS, label="Checked examples (instant)", value=START[0])

@@ -275,3 +275,29 @@ def test_request_timeout_comes_from_config_and_is_not_part_of_identity(monkeypat
     assert cfg.request_timeout_s == 1800
     assert make_backend(cfg).timeout == 1800
     assert replace(cfg, request_timeout_s=5).identity() == cfg.identity()
+
+
+# --- demo-only Phi-4-mini generator (D-037) ---------------------------------------------
+
+
+def test_the_sentence_template_keeps_the_slots_and_the_exact_refusal_sentence():
+    """hi_sentence differs from hi only in asking for a full sentence: it must keep the exact
+    no-answer sentence, which the refusal detector recognises (D-029)."""
+    t = load_template("hi_sentence")
+    assert t.count("{passages}") == 1 and t.count("{question}") == 1
+    assert "दिए गए अनुच्छेदों में इस प्रश्न का उत्तर नहीं है।" in t
+    assert t != load_template("hi")
+
+
+def test_demo_phi4mini_config_pins_the_ollama_digest_and_a_template_that_exists():
+    cfg = load_generator_config("demo_phi4mini")
+    assert cfg.backend == "ollama" and cfg.model == "phi4-mini:latest"
+    assert len(cfg.ollama_digest) == 64 and cfg.licence == "MIT"
+    assert cfg.decoding["temperature"] == 0.0 and cfg.decoding["seed"] == 0
+    assert load_template(cfg.prompt_template)  # the config names a template that is in the repo
+
+
+def test_the_paper_generator_config_is_unchanged_by_the_demo_one():
+    m0, demo = load_generator_config("m0"), load_generator_config("demo_phi4mini")
+    assert m0.model == "qwen3:4b-instruct-2507-q4_K_M" and m0.prompt_template == "hi"
+    assert m0.identity() != demo.identity()  # separate cache entries: never mixed up

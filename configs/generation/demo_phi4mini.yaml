@@ -1,0 +1,25 @@
+# Demo-only generator: Phi-4-mini through Ollama. NOT the paper's generator: the experiments
+# keep the pinned Qwen3 config (m0.yaml, D-003/D-023), so published numbers stay comparable.
+#
+# Why it exists: Qwen3's tokenizer spends ~0.93 tokens per Devanagari character, so a
+# 3-passage Hindi prompt is 5k-14k tokens and takes 1-5 minutes to read on a laptop CPU.
+# Phi-4-mini's tokenizer needs ~0.3 tokens per character for the same text, and the same
+# prompts ran 3.5-5.6x faster (D-037). Fixed decoding, like every generator here.
+backend: ollama                      # native Ollama /api/chat
+model: "phi4-mini:latest"
+ollama_digest: 78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753
+hf_source: microsoft/Phi-4-mini-instruct   # what the Ollama library lists; Ollama does not state
+                                           # which HF revision it was converted from, so none is pinned
+licence: MIT                         # from `ollama show phi4-mini:latest`
+base_url_env: OLLAMA_BASE_URL        # http://host.docker.internal:11434/v1 in the dev container
+prompt_template: hi_sentence         # src/indichallu/generation/prompts/hi_sentence.txt: asks for
+                                     # a full sentence (Phi answered with bare fragments under hi)
+context_passages: 3                  # top-k retrieved passages put in the prompt
+request_timeout_s: 1800
+decoding:
+  temperature: 0.0
+  top_p: 1.0
+  seed: 0
+  max_new_tokens: 256
+  num_ctx: 8192                      # the longest real prompts are ~5.4k Phi tokens (Qwen: 14k)
+  think: false
