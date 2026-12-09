@@ -36,3 +36,193 @@ def test_checked_examples_load_and_render():
     summary, answer, claims, passages = app.show(app.CHECKED[0]["record"])
     assert "Hallucination found" in summary or "supported" in summary
     assert "<mark" in answer and "<table" in claims and "retrieval score" in passages
+
+
+class FakeRetriever:
+    warmed = 0  # how many times the question encoder was warmed up
+
+    def __init__(self):
+        type(self).warmed = 0
+        self.embedder = self
+
+    def warm_up(self):
+        type(self).warmed += 1
+
+    def retrieve(self, queries, k):
+        from indichallu.data.schema import RetrievedPassage
+
+        passage = RetrievedPassage(
+            passage_id="p1",
+            text="यह योजना राज्य सरकार द्वारा चलाई जाती है।",
+            score=0.9,
+            rank=1,
+            is_gold=True,
+        )
+        return [[passage] for _ in queries]
+
+
+class SlowDetector:
+    """Wraps a detector so ``detect`` takes ``delay`` seconds (for the live clock)."""
+
+    def __init__(self, inner, delay):
+        self.inner, self.delay = inner, delay
+
+    def detect(self, record):
+        import time
+
+        time.sleep(self.delay)
+        return self.inner.detect(record)
+
+
+def stub_pipeline(app, monkeypatch, delay=0.0):
+    calls = []
+
+    def fake():
+        calls.append(1)
+        detector = app.make_detector(nli=EntailAll())
+        return FakeRetriever(), SlowDetector(detector, delay) if delay else detector
+
+    monkeypatch.setattr(app, "pipeline", fake)
+    return calls
+
+
+QUESTION = "यह योजना कौन चलाता है?"
+ANSWER = "यह योजना राज्य सरकार द्वारा चलाई जाती है।"
+
+
+def test_check_fills_the_page_in_stages(monkeypatch):
+    """Passages first, then the answer, then the verdicts: the page is never blank while the
+    slow stages run, and the final yield says how long the whole check took."""
+    app = load_app()
+    stub_pipeline(app, monkeypatch)
+    stages = list(app.check(QUESTION, ANSWER, False))
+    first_passages = next(i for i, st in enumerate(stages) if "retrieval score" in st[3])
+    first_answer = next(i for i, st in enumerate(stages) if "राज्य सरकार" in st[1])
+    assert first_passages < first_answer < len(stages) - 1
+    assert all(st[2] == "" for st in stages[:-1])  # no verdicts until the last yield
+    summary, answer, claims, passages = stages[-1]
+    assert "Worked for" in summary and "retrieve" in summary and "generate" not in summary
+    assert "<table" in claims and "retrieval score" in passages
+
+
+def test_status_line_counts_seconds_while_a_stage_runs(monkeypatch):
+    """The clock keeps moving through a slow stage, and shows the whole check's total."""
+    app = load_app()
+    monkeypatch.setattr(app, "TICK_SECONDS", 0.05)
+    stub_pipeline(app, monkeypatch, delay=0.4)
+    stages = list(app.check(QUESTION, ANSWER, False))
+    ticks = [st[0] for st in stages if "Checking claims against the evidence" in st[0]]
+    assert len(ticks) >= 3  # refreshed several times while detect() slept
+    assert all("total" in t for t in ticks)
+    assert "Worked for" in stages[-1][0]
+
+
+def test_check_generates_the_answer_and_reports_its_time(monkeypatch):
+    from indichallu.generation.backends import Generation
+
+    app = load_app()
+    stub_pipeline(app, monkeypatch)
+
+    class FakeGenerator:
+        def __init__(self, cfg):
+            pass
+
+        def generate(self, prompt):
+            return Generation(text=ANSWER, raw="", seconds=51.0), False
+
+    monkeypatch.setattr(app, "Generator", FakeGenerator)
+    stages = list(app.check(QUESTION, "", True))
+    assert any("Generating the answer" in st[0] for st in stages)
+    assert any("Answer ready in" in st[0] for st in stages)
+    assert "generate" in stages[-1][0] and "from cache" not in stages[-1][0]
+    assert "<table" in stages[-1][2]
+
+
+def test_a_cached_answer_says_so_and_what_it_cost_the_first_time(monkeypatch):
+    from indichallu.generation.backends import Generation
+
+    app = load_app()
+    stub_pipeline(app, monkeypatch)
+
+    class CachedGenerator:
+        def __init__(self, cfg):
+            pass
+
+        def generate(self, prompt):
+            return Generation(text=ANSWER, raw="", seconds=51.0), True
+
+    monkeypatch.setattr(app, "Generator", CachedGenerator)
+    summary = list(app.check(QUESTION, "", True))[-1][0]
+    assert "from cache; took 51 s when first generated" in summary
+
+
+def test_check_rejects_an_empty_question_and_an_empty_answer(monkeypatch):
+    import gradio as gr
+    import pytest
+
+    app = load_app()
+    stub_pipeline(app, monkeypatch)
+    with pytest.raises(gr.Error):
+        list(app.check("  ", "उत्तर", False))
+    with pytest.raises(gr.Error):
+        list(app.check("प्रश्न?", "  ", False))
+
+
+def test_an_error_inside_a_stage_reaches_the_user(monkeypatch):
+    import gradio as gr
+    import pytest
+
+    app = load_app()
+
+    def boom():
+        raise RuntimeError("model missing")
+
+    monkeypatch.setattr(app, "pipeline", boom)
+    with pytest.raises(RuntimeError, match="model missing"):
+        list(app.check(QUESTION, ANSWER, False))
+    assert gr.Error  # (the demo shows the exception text in Gradio's error toast)
+
+
+def test_preload_builds_the_pipeline_once_and_warms_the_encoder(monkeypatch):
+    app = load_app()
+    calls = stub_pipeline(app, monkeypatch)
+    assert app.preload() >= 0
+    assert calls == [1]
+    assert FakeRetriever.warmed == 1  # the question encoder is loaded now, not on the first query
+
+
+def test_a_worker_that_raises_timeout_error_is_reported_not_ticked_forever():
+    """On Python 3.11 concurrent.futures.TimeoutError is the builtin TimeoutError, so a worker
+    that fails with a socket timeout used to look like "still running" and the generator
+    never ended (CodeRabbit on #51)."""
+    import pytest
+
+    app = load_app()
+
+    def worker():
+        raise TimeoutError("read timed out")
+
+    ticker = app.run_with_ticker(worker, lambda message: message, "Generating")
+    with pytest.raises(TimeoutError, match="read timed out"):
+        for _ in range(50):  # bounded: the old code never raised, it ticked without end
+            next(ticker)
+
+
+def test_a_slow_worker_still_ticks_and_then_returns_its_result(monkeypatch):
+    import time
+
+    app = load_app()
+    monkeypatch.setattr(app, "TICK_SECONDS", 0.05)
+
+    def worker():
+        time.sleep(0.3)
+        return "done"
+
+    ticker = app.run_with_ticker(worker, lambda message: message, "Working")
+    ticks = []
+    try:
+        while True:
+            ticks.append(next(ticker))
+    except StopIteration as stop:
+        assert stop.value == "done"
+    assert len(ticks) >= 3
