@@ -7,13 +7,20 @@ Dated log of what was done, what broke, and what's next. Newest first.
 ## 2026-12-09
 
 **Done**
-- #50 (B5 translate-test, D-036) and #51 (demo preload and staged results) merged.
+- #50 (B5 translate-test, D-036), #51 (demo preload and staged results), #53 (translate env without ensurepip) and #54 (demo screenshot 4 regenerated) merged.
+- **B5 evaluated (D-036 outcome)** on the Kaggle T4. Run `20261209-114725-m1-val-232a056d`, commit cde234e, `results/m1/val_hi.json`, 25 min.
+  - B5 zero-shot: response F1 0.343 (P 1.000, R 0.207), AUROC 0.876, span F1 0.192. It caught 17 of 82 injected changes and raised no false alarm.
+  - Ours, B1 and B2 reproduce the committed numbers exactly.
+  - The README M1 block now has the B5 row.
 
 **Broke / learned**
 - The first B5 GPU run stopped at `scripts/setup_translate_env.sh`: Kaggle's Python has no `ensurepip`, so `python -m venv` failed. Nothing was translated or scored. Fix: create the side environment `--without-pip` and install with the platform's pip, which installs into the environment's prefix (checked in Docker: transformers 4.57.1 lands in the environment, the platform keeps 5.23.0).
+- Translate-test is far behind B2 run directly on Hindi (F1 0.343 vs 0.969). B2 uses a different detector (v2 mmBERT against v1 ModernBERT), so the gap is not translation alone.
+- The translation cache is not in the GPU zip. That is why the split between translation errors and detector errors is still unmeasured.
 
 **Next**
-- Re-run the B5 GPU command after this fix.
+- Optional: add `data/interim/translations` to the notebook's zip, to measure how many injected values IndicTrans2 changes or drops.
+- Phase B (all languages; needs the final language set, T51) or B3 (LLM judge).
 
 ## 2026-12-08
 

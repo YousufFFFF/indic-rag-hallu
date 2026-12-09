@@ -638,6 +638,174 @@
         "threshold": 0.5
       }
     },
+    "b5_translate_test": {
+      "projection": {
+        "aligned_flagged_words": 53,
+        "answer_sentences": 164,
+        "fallback_sentences": 0,
+        "flagged_sentences": 17,
+        "flagged_words": 77
+      },
+      "zero_shot": {
+        "response": {
+          "macro": {
+            "auroc": 0.875669244497323,
+            "balanced_accuracy": 0.6036585365853658,
+            "f1": 0.3434343434343434,
+            "precision": 1.0,
+            "recall": 0.2073170731707317
+          },
+          "macro_n": {
+            "auroc": 1,
+            "balanced_accuracy": 1,
+            "f1": 1,
+            "precision": 1,
+            "recall": 1
+          },
+          "per_language": {
+            "hi": {
+              "auroc": 0.875669244497323,
+              "balanced_accuracy": 0.6036585365853658,
+              "f1": 0.3434343434343434,
+              "fn": 65,
+              "fp": 0,
+              "n": 164,
+              "positives": 82,
+              "precision": 1.0,
+              "recall": 0.2073170731707317,
+              "tn": 82,
+              "tp": 17
+            }
+          },
+          "pooled": {
+            "auroc": 0.875669244497323,
+            "balanced_accuracy": 0.6036585365853658,
+            "f1": 0.3434343434343434,
+            "fn": 65,
+            "fp": 0,
+            "n": 164,
+            "positives": 82,
+            "precision": 1.0,
+            "recall": 0.2073170731707317,
+            "tn": 82,
+            "tp": 17
+          },
+          "worst": {
+            "auroc": {
+              "lang": "hi",
+              "value": 0.875669244497323
+            },
+            "balanced_accuracy": {
+              "lang": "hi",
+              "value": 0.6036585365853658
+            },
+            "f1": {
+              "lang": "hi",
+              "value": 0.3434343434343434
+            },
+            "precision": {
+              "lang": "hi",
+              "value": 1.0
+            },
+            "recall": {
+              "lang": "hi",
+              "value": 0.2073170731707317
+            }
+          }
+        },
+        "spans": {
+          "macro": {
+            "exact_f1": 0.16216216216216217,
+            "exact_precision": 0.3103448275862069,
+            "exact_recall": 0.10975609756097561,
+            "span_f1": 0.19215686274509805,
+            "span_precision": 0.1952191235059761,
+            "span_recall": 0.1891891891891892,
+            "token_iou": 0.125
+          },
+          "macro_n": {
+            "exact_f1": 1,
+            "exact_precision": 1,
+            "exact_recall": 1,
+            "span_f1": 1,
+            "span_precision": 1,
+            "span_recall": 1,
+            "token_iou": 1
+          },
+          "per_language": {
+            "hi": {
+              "exact_f1": 0.16216216216216217,
+              "exact_precision": 0.3103448275862069,
+              "exact_recall": 0.10975609756097561,
+              "gold_spans": 82,
+              "n_records": 164,
+              "predicted_spans": 29,
+              "span_f1": 0.19215686274509805,
+              "span_precision": 0.1952191235059761,
+              "span_recall": 0.1891891891891892,
+              "token_iou": 0.125
+            }
+          },
+          "pooled": {
+            "exact_f1": 0.16216216216216217,
+            "exact_precision": 0.3103448275862069,
+            "exact_recall": 0.10975609756097561,
+            "gold_spans": 82,
+            "n_records": 164,
+            "predicted_spans": 29,
+            "span_f1": 0.19215686274509805,
+            "span_precision": 0.1952191235059761,
+            "span_recall": 0.1891891891891892,
+            "token_iou": 0.125
+          },
+          "worst": {
+            "exact_f1": {
+              "lang": "hi",
+              "value": 0.16216216216216217
+            },
+            "exact_precision": {
+              "lang": "hi",
+              "value": 0.3103448275862069
+            },
+            "exact_recall": {
+              "lang": "hi",
+              "value": 0.10975609756097561
+            },
+            "span_f1": {
+              "lang": "hi",
+              "value": 0.19215686274509805
+            },
+            "span_precision": {
+              "lang": "hi",
+              "value": 0.1952191235059761
+            },
+            "span_recall": {
+              "lang": "hi",
+              "value": 0.1891891891891892
+            },
+            "token_iou": {
+              "lang": "hi",
+              "value": 0.125
+            }
+          }
+        },
+        "spans_by_type": {
+          "ALL": {
+            "exact_f1": 0.16216216216216217,
+            "exact_precision": 0.3103448275862069,
+            "exact_recall": 0.10975609756097561,
+            "gold_spans": 82,
+            "n_records": 164,
+            "predicted_spans": 29,
+            "span_f1": 0.19215686274509805,
+            "span_precision": 0.1952191235059761,
+            "span_recall": 0.1891891891891892,
+            "token_iou": 0.125
+          }
+        },
+        "threshold": 0.5
+      }
+    },
     "ours": {
       "cross_validated": {
         "folds": [
@@ -1615,7 +1783,7 @@
       }
     }
   },
-  "git_commit": "df1e9b5302dd1c27b82a05ae9db7011ee3b316ae",
+  "git_commit": "cde234eea23495eb9bcbb9b2807e23285697f2db",
   "label": "val — synthetic Hindi data (injected errors), M1 protocol (D-028, D-032)",
   "nli": {
     "device": "cuda",
@@ -1670,7 +1838,7 @@
       "recall@5": 0.74822695035461
     }
   },
-  "run_id": "20261204-180500-m1-val-63d3187a",
+  "run_id": "20261209-114725-m1-val-232a056d",
   "typed": {
     "scope": "all",
     "verifiers": [
