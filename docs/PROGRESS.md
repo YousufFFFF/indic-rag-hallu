@@ -4,6 +4,17 @@ Dated log of what was done, what broke, and what's next. Newest first.
 
 ---
 
+## 2026-12-09
+
+**Done**
+- #50 (B5 translate-test, D-036) and #51 (demo preload and staged results) merged.
+
+**Broke / learned**
+- The first B5 GPU run stopped at `scripts/setup_translate_env.sh`: Kaggle's Python has no `ensurepip`, so `python -m venv` failed. Nothing was translated or scored. Fix: create the side environment `--without-pip` and install with the platform's pip, which installs into the environment's prefix (checked in Docker: transformers 4.57.1 lands in the environment, the platform keeps 5.23.0).
+
+**Next**
+- Re-run the B5 GPU command after this fix.
+
 ## 2026-12-08
 
 **Done**
