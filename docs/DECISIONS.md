@@ -498,3 +498,13 @@ Short ADR-style records of every non-obvious choice. Newest last. Each entry: co
   - B5 is reported as `zero_shot` beside B2.
   - Its errors mix translation, alignment and detector errors. That mix is the point of a translate-test baseline, and the alignment fallback count shows how much of it comes from projection.
   - The notebook runs B5 in the same command as ours, B1 and B2 (`--b2 b2_lettuce --b5 b5_translate`), on the same pilot. Their numbers should match the committed run, and any difference is reported. `--b5` alone does not run B2.
+- **Outcome** (run `20261209-114725-m1-val-232a056d`, commit cde234e, Kaggle T4, val, 164 records, 25 min including the IndicTrans2 download):
+  - **B5 zero-shot:** response F1 0.343 (P 1.000, R 0.207), balanced accuracy 0.604, AUROC 0.876. Span F1 0.192, token IoU 0.125, exact-span F1 0.162.
+  - It flagged 17 of the 82 hallucinated answers (7 of 36 NUMERICAL, 10 of 46 TEMPORAL) and no faithful answer.
+  - Projection: 77 English words flagged in 17 sentences, 53 of them aligned to Hindi words, and no whole-sentence fallback.
+  - Ours, B1 and B2 match the committed run `20261204-180500-m1-val-63d3187a` exactly. Only the run id and commit changed.
+  - **Reading:** B5 never raises a false alarm but misses most injected changes at the detector's own 0.5 rule. Its AUROC (0.876) says its scores do rank hallucinated answers higher, but most stay under 0.5.
+  - Against B2 (F1 0.969, span F1 0.501), the multilingual detector run directly on Hindi is far ahead. **This is not a clean measure of translation alone:** B5's English detector is LettuceDetect v1 (ModernBERT-base), B2 is v2 (mmBERT-base), and the training data differs.
+  - Translation also damages some values. In the five stored examples IndicTrans2 rendered a year as "201\ 1", once on a faithful answer and once on its injected copy, and the injected date ("32 September") was not flagged.
+  - Only those five translated examples reached the run folder, because the translation cache stays on Kaggle (`data/interim/translations/`). So how many misses come from translation and how many from the detector is not measured yet.
+  - Reported as found; no B5 setting was changed after the run.
