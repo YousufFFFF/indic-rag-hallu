@@ -15,7 +15,12 @@ cd "$(dirname "$0")/.."
 VENV="${1:-.venv-it2}"
 PY="${PYTHON:-python3}"
 command -v "$PY" >/dev/null || PY=python
-if [ ! -x "$VENV/bin/python" ]; then
+# (Re)configure unless a complete environment exists. A venv whose ensurepip step failed
+# keeps bin/python but has include-system-site-packages = false in pyvenv.cfg (the flag is
+# written only after ensurepip succeeds), so it cannot see the platform's pip: rewrite its
+# configuration in place; packages already installed are kept.
+if [ ! -x "$VENV/bin/python" ] \
+  || ! grep -qiE '^include-system-site-packages *= *true' "$VENV/pyvenv.cfg" 2>/dev/null; then
   "$PY" -m venv --without-pip --system-site-packages "$VENV"
 fi
 if ! "$VENV/bin/python" -m pip --version >/dev/null 2>&1; then
