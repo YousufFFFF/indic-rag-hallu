@@ -179,8 +179,8 @@ indic-rag-hallu/
   - README with results clearly labelled **"pilot — synthetic Hindi data only"**.
 - **M1 (Jan 2027)** — synthetic data for all in-scope languages; baselines B2–B5; aligner fine-tuning (C3); typed verifiers (C2).
 - **M2 (Feb 2027)** — annotation guidelines, annotation tool, gold test set for 2–3 languages, agreement scores.
-- **M3 (Mar 2027)** — full experiments: per-language, per-type, C4, C5, C6; Stage II numbers.
-- **M4 (Apr–May 2027)** — paper draft, HF dataset/model release, polished demo, arXiv preprint.
+- **M3 (1–15 Mar 2027)** — full experiments: per-language, per-type, C4, C5, C6; Stage II numbers.
+- **M4 (by 31 Mar 2027)** — paper draft, HF dataset/model release, polished demo, arXiv preprint. Writing starts in February. (Moved from Apr–May on 2026-12-12: the whole project finishes by 31 Mar 2027, all nine deck languages; `docs/DECISIONS.md` D-037, schedule in `docs/PLAN.md` §3a.)
 
 ## 8. Definition of done (any task)
 

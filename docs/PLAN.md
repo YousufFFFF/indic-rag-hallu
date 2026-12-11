@@ -1,9 +1,9 @@
 # PLAN — Hallucination Detection in RAG for Low-Resource Indic Languages
 
-*Last updated: 2026-12-05 · Status: M0 complete (pilot; HF Space optional); M1 Phase A done (T43–T50, entity pilot evaluated; demo updated); Phase C started: T57 (B2) done (§3).*
+*Last updated: 2026-12-12 · Status: M0 complete (pilot; HF Space optional); M1 Phase A done (T43–T50); B2 (T57) and B5 (T60) done. **Whole project, paper and release included, finishes by Wed 31 Mar 2027, covering all nine deck languages (D-037); schedule in §3a.***
 
 **Team:** Mohammed Yousuf Ansari (lead) · Mukta Dhage · Sneha Shinde · Srushti Kondhalkar
-**Guide:** Prof. [GUIDE NAME — open question Q7]
+**Guide:** Prof. S. K. Kakde · **Head of Department:** Dr. M. P. Hajare (from the project log book)
 
 Sources: [CLAUDE.md](../CLAUDE.md) (standing brief) and [stage1_deck.md](stage1_deck.md) (Stage I commitments). Models and datasets are listed in [RESOURCES.md](RESOURCES.md).
 
@@ -32,7 +32,7 @@ Sources: [CLAUDE.md](../CLAUDE.md) (standing brief) and [stage1_deck.md](stage1_
 
 ## 1. Traceability matrix
 
-Every item in the Stage I deck, mapped to where it is built, how it is tested, and what metric or artefact shows it is done. "S#" = deck slide number. "CL#" = row in CLAUDE.md §3. Milestones: **M0** Hindi slice (by 10 Dec 2026) · **M1** Jan · **M2** Feb · **M3** Mar · **M4** Apr–May 2027.
+Every item in the Stage I deck, mapped to where it is built, how it is tested, and what metric or artefact shows it is done. "S#" = deck slide number. "CL#" = row in CLAUDE.md §3. Milestones: **M0** Hindi slice (by 10 Dec 2026) · **M1** Jan · **M2** Feb · **M3** 1–15 Mar · **M4** by 31 Mar 2027 (D-037, §3a).
 
 Paths are relative to `src/indichallu/` unless they start with `configs/`, `scripts/`, `tests/`, `docs/`, `demo/`, `analysis/`, `paper/` or `stretch/`.
 
@@ -321,31 +321,32 @@ Proposed; becomes D-028 once Yousuf approves it:
 | T48 | Fusion rule: a typed mismatch against the best-matching evidence window overrides NLI entailment, with the mismatch as a token-level span (D-030) | Y | T46, T47 | 5 Dec |
 | T49 | T29 carried over: ENTITY/LOCATION injection with IndicNER (needs HF access), transliteration-aware matching for the entity verifier | S | IndicNER access | 6 Dec |
 | T50 | Hindi val evaluation on GPU: ours (+C2) vs ours vs B1, with the T43 protocol | K | T44, T48 | 8 Dec |
+| T65 | **Evidence-overlap guard** (added 2026-12-12): a claim whose content words and names occur in no retrieved passage (transliteration-aware) cannot be SUPPORTED. Found with the demo: "Facebook के CEO Sundar Pichai हैं।" was SUPPORTED with entailment 0.93–0.99 from three passages that never mention Facebook (PROGRESS 2026-12-12). Measured on an off-topic-evidence set (each pilot answer checked against passages that do not contain its gold passage) and on the existing pilots, so the cost on faithful answers is visible | Y | — | 18 Dec |
 
-### Phase B — all in-scope languages (9 – 22 Dec)
+### Phase B — all nine in-scope languages (12 Dec – 10 Jan; dates revised 2026-12-12, D-037)
 | # | Task | Owner | Dep | Target |
 |---|---|---|---|---|
-| T51 | Final language set from corpus availability and who can review prompts (Q6); `configs/languages.yaml` updated | Y | Q6 | 9 Dec |
-| T52 | Per-language prompt templates (`generation/prompts/<lang>.txt`), each reviewed by a native speaker | K + reviewers | T51 | 12 Dec |
-| T53 | Per-language decomposition rules (conjunctions, sentence splitting); fall back to sentence claims where no speaker can check them | M | T51 | 15 Dec |
-| T54 | Typed injection for every language (digits, months, entities where IndicNER covers the language) with per-language pilot sets | M | T49, T53 | 17 Dec |
-| T55 | Embedder choice on val: `bge-m3` vs `multilingual-e5-large` (each ~2.2 GB; needs approval, Q15), all languages, on GPU | S | T44, Q15 | 19 Dec |
-| T56 | Natural generations on GPU for val + test questions of every language: the M0 generator first, then the M1 generators once Q14 is answered (the paper needs at least three); cached JSONL | K | T44, T52, Q14 | 22 Dec |
+| T51 | Final language set: **all nine deck languages** (hi, bn, ta, te, mr, kn, ml, gu, pa), decided 2026-12-12 (D-037). A language's `enabled` flag in `configs/languages.yaml` is switched on in the PR that gives it a prompt, decomposition rules and a number/month lexicon, so no run ever uses a half-supported language | Y | Q6 | **done 12 Dec** |
+| T52 | Per-language prompt templates (`generation/prompts/<lang>.txt`). Native review: mr by the team, gu/pa/ta/te by Yousuf's native-speaker friends; bn/kn/ml marked **unreviewed** in the template header and in the paper | K + reviewers | T51 | 22 Dec |
+| T53 | Per-language decomposition rules (conjunctions, sentence splitting) for the six reviewed languages; bn/kn/ml use sentence-level claims (D-037) | M | T51 | 24 Dec |
+| T54 | Number and month lexicons for every language (CLDR, as for Hindi) and typed injection (digits, months, entities where IndicNER covers the language) with per-language pilot sets | M | T49, T53 | 31 Dec |
+| T55 | Embedder choice on val: `bge-m3` vs `multilingual-e5-large` (Q15 approved), all languages, on GPU | S | T44 | 24 Dec |
+| T56 | Natural generations on GPU for val + test questions of every language, capped per language so the Kaggle quota covers three generators (cap fixed in the PR, before generating): the M0 generator first, then two 7–10B open-weight generators (Q14; each >10 GB download approved one by one); cached JSONL | K | T44, T52, Q14 | 10 Jan |
 
-### Phase C — baselines (23 Dec – 12 Jan)
+### Phase C — baselines (to 15 Jan)
 | # | Task | Owner | Dep | Target |
 |---|---|---|---|---|
-| T57 | B2: `KRLabsOrg/lettucedect-v2-mmbert-base` zero-shot (Apache-2.0); token spans mapped to original offsets | S | T44 | 29 Dec |
-| T58 | B3: LLM-as-judge with an open model on the T4 (no paid API); prompt fixed before evaluation | K | T44, Q14 | 2 Jan |
-| T59 | B4: LM-Polygraph token entropy and CCP from the generator's logits (needs the generator in HF transformers, not Ollama: D-031 on the Q4-vs-bf16 difference) | Y | T44 | 6 Jan |
-| T60 | B5: translate-test with IndicTrans2 (indic→en, needs HF access), an English detector, and span projection back to the source offsets — **done 2026-12-09 (D-036 outcome; run `20261209-114725-m1-val-232a056d`)** | S | IndicTrans2 access | 12 Jan |
+| T57 | B2: `KRLabsOrg/lettucedect-v2-mmbert-base` zero-shot (Apache-2.0); token spans mapped to original offsets — **done 2026-12-04 (D-035)** | S | T44 | done |
+| T58 | B3: LLM-as-judge with an open model on the T4 (no paid API); prompt fixed before evaluation | K | T44, Q14 | 10 Jan |
+| T59 | B4: LM-Polygraph token entropy and CCP from the generator's logits (needs the generator in HF transformers, not Ollama: D-031 on the Q4-vs-bf16 difference) | Y | T44 | 15 Jan |
+| T60 | B5: translate-test with IndicTrans2 (indic→en, needs HF access), an English detector, and span projection back to the source offsets — **done 2026-12-09 (D-036 outcome; run `20261209-114725-m1-val-232a056d`)** | S | IndicTrans2 access | done |
 
-### Phase D — data and aligner (13 – 31 Jan)
+### Phase D — data and aligner (to 31 Jan)
 | # | Task | Owner | Dep | Target |
 |---|---|---|---|---|
-| T61 | Translated RAGTruth (`wandb/RAGTruth-processed`, upstream licence checked first): IndicTrans2 en→indic with span markers; drop items whose markers break | M | IndicTrans2 access | 18 Jan |
-| T62 | Natural hallucinations under degraded retrieval (C4 conditions, small scale), auto-labelled by the B3 judge; Yousuf checks a sample to measure the judge's accuracy | K | T56, T58 | 22 Jan |
-| T63 | C3: fine-tune the aligner on IndicXNLI (`Divyanshu/indicxnli`, CC0-1.0) + synthetic claim–evidence pairs from the **train** split; candidates `google/muril-base-cased`, `ai4bharat/IndicBERTv2-MLM-only`, `jhu-clsp/mmBERT-base`, `FacebookAI/xlm-roberta-large` | Y | T54, T61 | 28 Jan |
+| T61 | Translated RAGTruth (`wandb/RAGTruth-processed`, upstream licence checked first): IndicTrans2 en→indic with span markers; drop items whose markers break | M | IndicTrans2 access | 20 Jan |
+| T62 | Natural hallucinations under degraded retrieval (C4 conditions, small scale), auto-labelled by the B3 judge; Yousuf checks a sample to measure the judge's accuracy | K | T56, T58 | 25 Jan |
+| T63 | C3: fine-tune the aligner on IndicXNLI (`Divyanshu/indicxnli`, CC0-1.0) + synthetic claim–evidence pairs from the **train** split, including off-topic pairs labelled not-entailed (T65 finding); candidates `google/muril-base-cased`, `ai4bharat/IndicBERTv2-MLM-only`, `jhu-clsp/mmBERT-base`, `FacebookAI/xlm-roberta-large` | Y | T54, T61 | 28 Jan |
 | T64 | M1 val results per language and pooled for ours, ours+C2, ours+C3, B1–B5; README block and outcome panel regenerated, labelled "val, synthetic" | K | all above | 31 Jan |
 | T42 | HF Space (carried over from M0) on free hardware, or a GPU notebook demo if CPU Spaces are too slow | Y | — | 31 Jan |
 
@@ -355,6 +356,52 @@ Proposed; becomes D-028 once Yousuf approves it:
 - HF access, auto-approved after accepting terms: `ai4bharat/IndicNER` (T49), `ai4bharat/indictrans2-*` (T60, T61).
 - Under 10 GB, not yet approved: `BAAI/bge-m3` and `intfloat/multilingual-e5-large` (T55).
 - Over 10 GB, each needs explicit approval and only runs on Kaggle/Colab: any 7–10B generator (Q14) and `FacebookAI/xlm-roberta-large` if the full repo is fetched (safetensors only is smaller).
+
+---
+
+## 3a. M2–M4 — schedule to Wed 31 Mar 2027 (D-037)
+
+**Goal (decided 2026-12-12):** everything in CLAUDE.md §3 and §4.5 is finished by **31 Mar 2027**: all nine languages, all baselines, the human gold set, the final test run, Stage II numbers, the paper draft and the Hugging Face release. CLAUDE.md §7 had M4 in Apr–May; M2 and M3 now overlap with the end of M1, and paper writing starts in February instead of after M3.
+
+**What makes this fit:**
+- Annotation guidelines and the tool are built in January (T66, T67), while the GPU runs of Phase B–D are in progress, so annotation starts on 1 Feb.
+- The gold set is Hindi and Marathi, the two languages the team speaks natively; the other seven are evaluated on synthetic data only, and the paper says so.
+- Paper sections that do not depend on final numbers (introduction, related work, method, data) are written in February.
+- The test split is used **once**, in T71. Nothing is tuned after it.
+
+### M2 — gold set (annotation 1 – 28 Feb; preparation in January)
+| # | Task | Owner | Dep | Target |
+|---|---|---|---|---|
+| T66 | `docs/annotation_guidelines.md`: span rules, the four error types, refusals, worked Hindi and Marathi examples; piloted on 20 answers by two annotators, revised once | Y + M | — | 15 Jan |
+| T67 | Annotation tool (`annotate/app.py`, Gradio): answer and its retrieved passages, select a span, pick a type, JSONL with original character offsets; tests for offset round-trips | K | T66 | 22 Jan |
+| T68 | Gold sample: natural generations (T56) for **test** questions in hi and mr, stratified by generator and by whether the gold passage was retrieved; size per language fixed before sampling | S | T56 | 31 Jan |
+| T69 | Annotation: every item by one annotator, at least 20% by two, blind to detector output | all | T67, T68 | 21 Feb |
+| T70 | Agreement (Cohen's κ, Krippendorff's α, span level) by `eval/agreement.py`; adjudication of disagreements; `docs/dataset_card.md` gold section generated | Y | T69 | 28 Feb |
+
+### M3 — final experiments (1 – 15 Mar)
+| # | Task | Owner | Dep | Target |
+|---|---|---|---|---|
+| T71 | **One** test run of every system (ours, ours+C2, ours+C3, B1–B5) on the synthetic test sets of all nine languages and the hi/mr gold set; per language, pooled, per type, macro and worst-language F1 | K | T64, T70 | 5 Mar |
+| T72 | C4: gold only / gold + distractors / distractors only / gold machine-translated to English, same questions; hallucination rate and detector quality per condition | S | T56, T71 | 10 Mar |
+| T73 | C5: aligner trained on Hindi only, tested on mr, bn, ta, te (and the rest); drop against resource level | Y | T63 | 10 Mar |
+| T74 | C6: ours vs B5 per language, with the translation-error count (translation cache added to the GPU zip) | S | T71 | 10 Mar |
+| T75 | Objective 05 figures: retrieval quality and resource level vs hallucination rate (resource level from a verified, cited taxonomy filled into `configs/languages.yaml`); `analysis/` reads `results/` only | M | T71, T72 | 13 Mar |
+| T76 | Stage II deck numbers and outcome panel generated from `results/` | K | T71–T75 | 15 Mar |
+
+### M4 — paper and release (writing from 1 Feb; release by 31 Mar)
+| # | Task | Owner | Dep | Target |
+|---|---|---|---|---|
+| T77 | `paper/`: ACL-format LaTeX; introduction, related work, method and data written in February; every table and figure produced by a script | Y + all | — | draft 25 Mar |
+| T78 | HF dataset release (IndicRAG-Hallu: synthetic sets for nine languages + hi/mr gold set) with datasheet and licence | S | T70, T71 | 28 Mar |
+| T79 | HF model card for the C3 aligner | Y | T63, T71 | 28 Mar |
+| T80 | Gradio demo on HF Spaces, all enabled languages, with the evidence-overlap guard | K | T42, T65 | 28 Mar |
+| T81 | Final checks: fresh-clone reproduction, README results regenerated, `PROGRESS.md`; arXiv preprint if the guide approves | all | all | 31 Mar |
+
+**Risks and fallbacks** (decided now so they are not decided after seeing results):
+- *Kaggle GPU quota* is the bottleneck for T56 and T71. Fallback: cap the questions per language, never the number of languages.
+- *Unreviewed languages* (bn, kn, ml): results are reported, marked unreviewed, and excluded from no table.
+- *Annotation behind schedule on 21 Feb:* shrink the Marathi gold set before the Hindi one; the double-annotated share stays at least 20%.
+- *Paper venue* (Q8) is still open; the draft targets ACL format so it fits an ACL-family venue or workshop.
 
 ---
 
@@ -388,12 +435,19 @@ Question numbers stay fixed so references elsewhere in this file still work.
 | Q16 | Approve the M1 evaluation protocol (§3)? | **Approved as proposed**; becomes D-028 in T43, before any M1 number exists. |
 | Q6 (part) | Which languages do Mukta, Sneha and Srushti speak natively? | **Marathi** and **Hindi**. So Hindi and Marathi can each have native prompt review and two annotators (C1 gold set; Hindi agreement measurable within the team). **Gujarati, Punjabi, Tamil and Telugu** can be reviewed by native-speaker friends of Yousuf (outside the team): prompt review (T52) and checking decomposition rules (T53). Bengali, Kannada and Malayalam have no reviewer yet: synthetic data and sentence-level claims, prompts marked unreviewed. Gold-set annotation (C1, M2) stays with the team (Hindi, Marathi). Who speaks which is still to be named (T51). |
 
+### Answered (2026-12-12)
+
+| # | Question | Answer |
+|---|---|---|
+| Q17 | What must be finished by the end of March 2027? | **Everything:** experiments, human gold set, all baselines, Stage II numbers, paper draft and the HF dataset/model/demo release, by 31 Mar 2027 (D-037, §3a). |
+| T51 | Final language set | **All nine deck languages.** bn, kn and ml have no native reviewer: prompts marked unreviewed, sentence-level claims (D-037). |
+
 ### Still open
 
 | # | Question | Why it matters | Blocks |
 |---|---|---|---|
 | Q4 | CLAUDE.md §4.4 lists `MBZUAI/Llama-3-Nanda-10B-Chat`. On HF it redirects to `IFM/Llama-3-Nanda-10B-Chat`. OK to update CLAUDE.md to the `IFM/` ID? | Configs must pin the real ID | M1 |
-| Q7 | Guide's name, and faculty requirements and date for the Stage II review | Deck placeholders; M3 timing | — |
+| Q7 | Faculty requirements and date for the Stage II review (guide's name now known: Prof. S. K. Kakde) | Deck format; T76 timing | — |
 | Q8 | Target paper venue and deadline | Sets M4 | M4 |
 | Q10 | Confirm or change the proposed owner per track (Y / M / S / K) in §2 | Task assignment | Week 1 |
 | Q11 | M0 corpus: IndicQA contexts only (small, so retrieval is easy), or also add Hindi Wikipedia distractors from `ai4bharat/Indic-Rag-Suite` (download size per language not yet measured)? | Realism of retrieval metrics | T11 |

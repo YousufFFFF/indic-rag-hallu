@@ -4,6 +4,24 @@ Dated log of what was done, what broke, and what's next. Newest first.
 
 ---
 
+## 2026-12-12
+
+**Done**
+- #55 (B5 results) merged.
+- **Plan to 31 Mar 2027 (D-037).** The maintainer decided that the whole project, paper and HF release included, finishes by 31 Mar 2027, and that all nine deck languages are in scope (T51 done). PLAN §3a has the M2–M4 schedule (T66–T81) and fallbacks fixed in advance; Phase B–D dates are revised; CLAUDE.md §7 now points to it.
+
+**Broke / learned**
+- **Off-topic evidence is marked SUPPORTED.** In the demo, "Facebook ka CEO kon hai?" retrieves three Hindi passages that never mention Facebook. Checked against those same three passages with the demo pipeline (M1 detector, entail threshold 0.10, laptop CPU, 2026-12-10), every answer was SUPPORTED:
+  - "Mark Zuckerburg": entailment 0.569 / 0.492 / 0.805;
+  - "Facebook के CEO Mark Zuckerberg हैं।": 0.250 / 0.910 / 0.913;
+  - "Facebook के CEO Sundar Pichai हैं।" (false): 0.934 / 0.989 / 0.972;
+  - "Google के CEO Sundar Pichai हैं।": 0.926 / 0.994 / 0.979.
+- The false claim scores as high as the true ones, so the NLI model is not answering from world knowledge. It gives high entailment when the claim and the passage have nothing in common. The pilots never show this, because there every claim is about its retrieved gold passage. These are four single local checks, not results for the paper.
+
+**Next**
+- T65: evidence-overlap guard, measured on an off-topic-evidence set and on the existing pilots.
+- Then Phase B (T52–T56) for all nine languages.
+
 ## 2026-12-09
 
 **Done**
