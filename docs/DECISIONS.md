@@ -517,7 +517,7 @@ Short ADR-style records of every non-obvious choice. Newest last. Each entry: co
   - **All nine deck languages are in scope:** Hindi, Bengali, Tamil, Telugu, Marathi, Kannada, Malayalam, Gujarati, Punjabi.
   - **Review levels** (from Q6): Hindi and Marathi are native to the team (prompt review, decomposition rules, gold-set annotation). Gujarati, Punjabi, Tamil and Telugu are reviewed by native-speaker friends of the maintainer (prompts, decomposition rules). Bengali, Kannada and Malayalam have no reviewer: their prompts are marked unreviewed and their claims are whole sentences. Every table that includes them says so.
   - **Gold set:** Hindi and Marathi only. The other seven languages are evaluated on synthetic data.
-  - A language's `enabled` flag in `configs/languages.yaml` is switched on in the PR that gives it a prompt, decomposition rules and a number/month lexicon, so no run uses a half-supported language.
+  - A language's `enabled` flag in `configs/languages.yaml` is switched on in the PR that gives it a prompt, decomposition rules and a number/month lexicon, so no generation or detection run uses a half-supported language. Retrieval-only evaluation (the embedder choice, T55) needs only the corpus and covers all nine languages before they are enabled.
 - **Consequences:**
   - M2 and M3 overlap the end of M1. Annotation guidelines and the tool are built in January, so annotation starts on 1 Feb. Paper sections that do not depend on the final numbers are written in February.
   - The test split is still used once (T71), after all tuning.
