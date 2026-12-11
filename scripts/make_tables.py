@@ -37,6 +37,7 @@ M1_ENTITY_END = "<!-- END AUTO: m1-entity-results -->"
 M1_C2_ENTITY = "Ours + C2 (claims → NLI + typed number/date/name checks)"
 M1_SYSTEMS = {
     "ours_c2": "Ours + C2 (claims → NLI + typed number/date checks)",
+    "ours_c2_guard": "Ours + C2 + evidence-overlap guard (T65)",
     "ours": "Ours (claims → NLI)",
     "b1_sentence_nli": "B1 sentence-level NLI",
     "b2_lettucedetect": "B2 LettuceDetect v2 mmBERT (zero-shot)",

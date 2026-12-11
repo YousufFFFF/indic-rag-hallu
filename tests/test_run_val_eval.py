@@ -160,3 +160,9 @@ def test_untyped_systems_keep_only_the_all_span_row():
     }
     assert rve.untyped(m)["spans_by_type"] == {"ALL": {"span_f1": 0.3}}
     assert rve.untyped(m)["response"] == {}
+
+
+def test_evaluate_fixes_the_guard_threshold_in_every_fold():
+    res = rve.evaluate(scored(pilot()), "macro_response_f1", 3, overlap=0.3)
+    assert res["in_sample"]["thresholds"]["overlap"] == 0.3
+    assert {f["thresholds"]["overlap"] for f in res["cross_validated"]["folds"]} == {0.3}
