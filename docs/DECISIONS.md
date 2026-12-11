@@ -508,3 +508,17 @@ Short ADR-style records of every non-obvious choice. Newest last. Each entry: co
   - Translation also damages some values. In the five stored examples IndicTrans2 rendered a year as "201\ 1", once on a faithful answer and once on its injected copy, and the injected date ("32 September") was not flagged.
   - Only those five translated examples reached the run folder, because the translation cache stays on Kaggle (`data/interim/translations/`). So how many misses come from translation and how many from the detector is not measured yet.
   - Reported as found; no B5 setting was changed after the run.
+
+## D-037 · Finish by 31 Mar 2027 with all nine deck languages (2026-12-12, T51)
+
+- **Context:** CLAUDE.md §7 placed M4 (paper, release) in Apr–May 2027, and T51 (the final language set) was waiting on Q6. On 2026-12-12 the maintainer decided both.
+- **Decision:**
+  - **Everything finishes by Wed 31 Mar 2027:** experiments, the human gold set, all baselines, the Stage II numbers, the paper draft and the HF dataset, model and demo release. The schedule is `docs/PLAN.md` §3a.
+  - **All nine deck languages are in scope:** Hindi, Bengali, Tamil, Telugu, Marathi, Kannada, Malayalam, Gujarati, Punjabi.
+  - **Review levels** (from Q6): Hindi and Marathi are native to the team (prompt review, decomposition rules, gold-set annotation). Gujarati, Punjabi, Tamil and Telugu are reviewed by native-speaker friends of the maintainer (prompts, decomposition rules). Bengali, Kannada and Malayalam have no reviewer: their prompts are marked unreviewed and their claims are whole sentences. Every table that includes them says so.
+  - **Gold set:** Hindi and Marathi only. The other seven languages are evaluated on synthetic data.
+  - A language's `enabled` flag in `configs/languages.yaml` is switched on in the PR that gives it a prompt, decomposition rules and a number/month lexicon, so no generation or detection run uses a half-supported language. Retrieval-only evaluation (the embedder choice, T55) needs only the corpus and covers all nine languages before they are enabled.
+- **Consequences:**
+  - M2 and M3 overlap the end of M1. Annotation guidelines and the tool are built in January, so annotation starts on 1 Feb. Paper sections that do not depend on the final numbers are written in February.
+  - The test split is still used once (T71), after all tuning.
+  - Fallbacks are fixed in advance (PLAN §3a): when the Kaggle GPU quota is short, the number of questions per language shrinks, never the number of languages; when annotation falls behind, the Marathi gold set shrinks before the Hindi one, with at least 20% double-annotated.
