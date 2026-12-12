@@ -142,3 +142,12 @@ def test_redecide_and_tuning_keep_the_overlap_and_its_threshold():
 def test_overlap_threshold_is_validated():
     with pytest.raises(ValueError, match="overlap"):
         Thresholds(0.5, 0.5, overlap=1.5)
+
+
+def test_a_guard_threshold_without_an_overlap_score_is_an_error():
+    from indichallu.data.schema import PassageScores
+
+    rows = [PassageScores(passage_id="hi-p0", entail=0.9, neutral=0.05, contradict=0.05)]
+    with pytest.raises(ValueError, match="evidence overlap"):
+        decide("x", 0, 1, rows, Thresholds(0.5, 0.5, overlap=0.3), overlap=None)
+    assert decide("x", 0, 1, rows, Thresholds(0.5, 0.5), overlap=None).verdict is Verdict.SUPPORTED

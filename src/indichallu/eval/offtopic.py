@@ -12,6 +12,7 @@ reproduced at scale on val.
   number existed: the grid value with the best balanced accuracy at separating off-topic
   records (should be guarded) from faithful pilot answers with their own evidence (should
   not be), ties to the lowest value. It reads only the stored overlap scores, never NLI.
+  Under cross-validation it is applied inside each training fold (``run_val_eval.py``).
 """
 
 from __future__ import annotations

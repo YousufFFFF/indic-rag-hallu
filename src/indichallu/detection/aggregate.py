@@ -116,6 +116,8 @@ def decide(
         verdict, best = Verdict.UNSUPPORTED, by_entail
     if typed_spans and verdict is Verdict.SUPPORTED:
         verdict = Verdict.UNSUPPORTED  # best stays the most entailing passage
+    if overlap is None and th.overlap > 0:  # the guard is on but was never scored
+        raise ValueError("an overlap threshold needs the claim's evidence overlap (T65)")
     if overlap is not None and overlap < th.overlap and verdict is Verdict.SUPPORTED:
         verdict = Verdict.UNSUPPORTED  # off-topic evidence (D-038)
     if verdict is Verdict.SUPPORTED:

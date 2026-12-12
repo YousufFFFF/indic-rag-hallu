@@ -163,6 +163,56 @@ def test_untyped_systems_keep_only_the_all_span_row():
 
 
 def test_evaluate_fixes_the_guard_threshold_in_every_fold():
-    res = rve.evaluate(scored(pilot()), "macro_response_f1", 3, overlap=0.3)
+    res = rve.evaluate(guarded_pilot()[0], "macro_response_f1", 3, overlap=0.3)
     assert res["in_sample"]["thresholds"]["overlap"] == 0.3
     assert {f["thresholds"]["overlap"] for f in res["cross_validated"]["folds"]} == {0.3}
+
+
+def guarded_pilot():
+    from indichallu.detection.overlap import IdfTable
+    from indichallu.eval.offtopic import offtopic_records
+
+    records = pilot(20)
+    idf = IdfTable.from_texts(r.retrieved[0].text for r in records)
+    det = Detector(
+        EntailAll(),
+        "hi",
+        Thresholds(0.5, 0.5),
+        typed=("numeric",),
+        refusals="separate",
+        overlap_idf=idf,
+    )
+    off, _ = offtopic_records(records, seed=0)
+    return [det.detect(r) for r in records], [det.detect(r) for r in off]
+
+
+def test_cv_chooses_the_guard_threshold_from_training_folds_only(monkeypatch):
+    scored_pilot, off = guarded_pilot()
+    calls = []
+    real = rve.choose_overlap
+
+    def spy(offtopic, records):
+        calls.append(({o.id for o in offtopic}, {r.id for r in records}))
+        return real(offtopic, records)
+
+    monkeypatch.setattr(rve, "choose_overlap", spy)
+    res = rve.evaluate(scored_pilot, "macro_response_f1", 3, offtopic=off)
+    in_sample, *per_fold = calls
+    assert len(in_sample[1]) == len(scored_pilot)  # in-sample: all of val
+    assert len(per_fold) == len(res["cross_validated"]["folds"])
+    for (off_ids, train_ids), fold in zip(per_fold, res["cross_validated"]["folds"], strict=True):
+        held = {r.id for r in scored_pilot if rve.fold_of(r, 3) == fold["fold"]}
+        assert not train_ids & held  # no held-out pilot record
+        assert not {o.removesuffix("-off") for o in off_ids} & held  # nor its off-topic copy
+        assert off_ids and {o.removesuffix("-off") for o in off_ids} <= train_ids
+
+
+def test_offtopic_report_is_per_language_and_pooled_in_sample_and_cv():
+    scored_pilot, off = guarded_pilot()
+    res = rve.evaluate(scored_pilot, "macro_response_f1", 3, offtopic=off)
+    report, cv = rve.offtopic_report(off, scored_pilot, res, 3)
+    for mode in ("in_sample", "cross_validated"):
+        assert set(report[mode]) >= {"per_language", "pooled", "macro", "worst"}
+        assert report[mode]["per_language"]["hi"]["n"] == len(off)
+    # the passages share their words, so the guard flags off-topic copies only through overlap
+    assert report["cross_validated"]["pooled"]["n"] == len(cv) == len(off)
