@@ -121,7 +121,10 @@ class _Evidence:
                 shorter, longer = (s, e) if len(s) <= len(e) else (e, s)
                 if longer.startswith(shorter):
                     return True
-                if abs(length - len(s)) <= 1 and SequenceMatcher(None, s, e).ratio() >= SIMILARITY:
+                # 2·min/(a+b) bounds SequenceMatcher's ratio for these lengths, so this skips
+                # only pairs that cannot reach SIMILARITY (CodeRabbit on #58)
+                bound = 2 * min(length, len(s)) / (length + len(s))
+                if bound >= SIMILARITY and SequenceMatcher(None, s, e).ratio() >= SIMILARITY:
                     return True
         return False
 

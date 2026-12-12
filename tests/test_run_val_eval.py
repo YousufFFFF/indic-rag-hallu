@@ -183,33 +183,52 @@ def guarded_pilot():
         overlap_idf=idf,
     )
     off, _ = offtopic_records(records, seed=0)
-    return [det.detect(r) for r in records], [det.detect(r) for r in off]
+    return [det.detect(r) for r in records], [det.detect(r) for r in off], idf
 
 
 def test_cv_chooses_the_guard_threshold_from_training_folds_only(monkeypatch):
-    scored_pilot, off = guarded_pilot()
+    scored_pilot, off, idf = guarded_pilot()
     calls = []
     real = rve.choose_overlap
 
     def spy(offtopic, records):
-        calls.append(({o.id for o in offtopic}, {r.id for r in records}))
+        calls.append((list(offtopic), {r.id for r in records}))
         return real(offtopic, records)
 
     monkeypatch.setattr(rve, "choose_overlap", spy)
-    res = rve.evaluate(scored_pilot, "macro_response_f1", 3, offtopic=off)
+    res = rve.evaluate(scored_pilot, "macro_response_f1", 3, offtopic=off, guard=rve.Guard(idf, 0))
     in_sample, *per_fold = calls
     assert len(in_sample[1]) == len(scored_pilot)  # in-sample: all of val
     assert len(per_fold) == len(res["cross_validated"]["folds"])
-    for (off_ids, train_ids), fold in zip(per_fold, res["cross_validated"]["folds"], strict=True):
+    passages = {r.id: {p.passage_id for p in r.retrieved} for r in scored_pilot}
+    for (pairs, train_ids), fold in zip(per_fold, res["cross_validated"]["folds"], strict=True):
         held = {r.id for r in scored_pilot if rve.fold_of(r, 3) == fold["fold"]}
+        held_passages = set().union(*(passages[i] for i in held))
         assert not train_ids & held  # no held-out pilot record
-        assert not {o.removesuffix("-off") for o in off_ids} & held  # nor its off-topic copy
-        assert off_ids and {o.removesuffix("-off") for o in off_ids} <= train_ids
+        assert pairs and {rve.source_id(o) for o in pairs} <= train_ids  # nor its copy
+        for o in pairs:  # nor a held-out passage as off-topic evidence (CodeRabbit on #58)
+            assert not {p.passage_id for p in o.retrieved} & held_passages
+            assert all(c.evidence_overlap is not None for c in o.claims)
+        assert fold["guard"] == "chosen"
+
+
+def test_a_fold_that_cannot_calibrate_the_guard_turns_it_off():
+    scored_pilot, _, idf = guarded_pilot()
+    assert rve.fold_overlap(scored_pilot[:1], rve.Guard(idf, 0)) == (
+        0.0,
+        "off: no off-topic pair or no faithful answer in the training folds",
+    )
+
+
+def test_the_guard_needs_its_off_topic_records_and_its_calibration():
+    scored_pilot, off, idf = guarded_pilot()
+    with pytest.raises(ValueError, match="calibration"):
+        rve.evaluate(scored_pilot, "macro_response_f1", 3, offtopic=off)
 
 
 def test_offtopic_report_is_per_language_and_pooled_in_sample_and_cv():
-    scored_pilot, off = guarded_pilot()
-    res = rve.evaluate(scored_pilot, "macro_response_f1", 3, offtopic=off)
+    scored_pilot, off, idf = guarded_pilot()
+    res = rve.evaluate(scored_pilot, "macro_response_f1", 3, offtopic=off, guard=rve.Guard(idf, 0))
     report, cv = rve.offtopic_report(off, scored_pilot, res, 3)
     for mode in ("in_sample", "cross_validated"):
         assert set(report[mode]) >= {"per_language", "pooled", "macro", "worst"}

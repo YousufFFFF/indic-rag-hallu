@@ -12,7 +12,8 @@ reproduced at scale on val.
   number existed: the grid value with the best balanced accuracy at separating off-topic
   records (should be guarded) from faithful pilot answers with their own evidence (should
   not be), ties to the lowest value. It reads only the stored overlap scores, never NLI.
-  Under cross-validation it is applied inside each training fold (``run_val_eval.py``).
+  Under cross-validation it is applied inside each training fold, to off-topic pairs built
+  among that fold's records only (:func:`overlap_only`, ``run_val_eval.py``).
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ import random
 from collections.abc import Sequence
 
 from indichallu.data.schema import Record, ResponseLabel, Verdict
+from indichallu.detection.overlap import IdfTable, evidence_overlap
 
 GRID = tuple(round(0.05 * i, 2) for i in range(1, 20))  # 0.05 .. 0.95
 
@@ -84,6 +86,34 @@ def flagged(records: Sequence[Record]) -> dict:
     n = len(records)
     k = sum(is_flagged(r) for r in records)
     return {"n": n, "flagged": k, "share": k / n if n else None}
+
+
+def overlap_only(records: Sequence[Record], idf: IdfTable, seed: int) -> list[Record]:
+    """Off-topic records paired **within** ``records`` (:func:`offtopic_records`), each with
+    its source record's claims re-scored for evidence overlap against its new passages.
+
+    For choosing the guard threshold inside a CV training fold: pairing only among the
+    fold's records keeps held-out passages out of it (CodeRabbit on #58). The rule reads
+    overlap alone, so no NLI is run; the claims carry no verdict information (UNSUPPORTED,
+    no scores) beyond their overlap.
+    """
+    source = {r.id: r for r in records}
+    off, _ = offtopic_records(records, seed)
+    out = []
+    for o in off:
+        evidence = [p.text for p in o.retrieved]
+        claims = [
+            {
+                "text": c.text,
+                "start": c.start,
+                "end": c.end,
+                "verdict": Verdict.UNSUPPORTED,
+                "evidence_overlap": evidence_overlap(c.text, evidence, idf).score,
+            }
+            for c in source[o.id.removesuffix("-off")].claims
+        ]
+        out.append(Record.model_validate({**o.model_dump(), "claims": claims}))
+    return out
 
 
 def _guarded(record: Record, tau: float) -> bool:

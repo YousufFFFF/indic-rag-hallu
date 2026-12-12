@@ -151,3 +151,15 @@ def test_a_guard_threshold_without_an_overlap_score_is_an_error():
     with pytest.raises(ValueError, match="evidence overlap"):
         decide("x", 0, 1, rows, Thresholds(0.5, 0.5, overlap=0.3), overlap=None)
     assert decide("x", 0, 1, rows, Thresholds(0.5, 0.5), overlap=None).verdict is Verdict.SUPPORTED
+
+
+def test_similar_words_of_different_lengths_can_still_match():
+    # skeletons 2 characters apart that SequenceMatcher rates >= 0.85 (CodeRabbit on #58)
+    from difflib import SequenceMatcher
+
+    from indichallu.detection.typed.entity import SIMILARITY
+
+    claim, evidence = "haematological", "hematologica"
+    assert SequenceMatcher(None, claim, evidence).ratio() >= SIMILARITY
+    assert not claim.startswith(evidence) and not evidence.startswith(claim)
+    assert evidence_overlap(claim, [evidence], IDF).score == 1.0

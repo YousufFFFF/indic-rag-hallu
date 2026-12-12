@@ -36,6 +36,7 @@ import json
 import sys
 from collections.abc import Sequence
 from dataclasses import asdict
+from typing import NamedTuple
 
 from indichallu.data.download import load_pinned_dataset, verified_local_path
 from indichallu.data.loaders.indicqa import load_indicqa
@@ -56,7 +57,7 @@ from indichallu.detection.overlap import IdfTable
 from indichallu.detection.tune import redecide, tune_thresholds
 from indichallu.eval.detection import response_level_metrics
 from indichallu.eval.fairness import by_language
-from indichallu.eval.offtopic import choose_overlap, flagged, offtopic_records
+from indichallu.eval.offtopic import choose_overlap, flagged, offtopic_records, overlap_only
 from indichallu.eval.protocol import load_protocol
 from indichallu.eval.refusals import answered, refusal_metrics
 from indichallu.eval.retrieval import Query, retrieval_metrics
@@ -110,18 +111,35 @@ def source_id(record: Record) -> str:
     return record.id.removesuffix("-off")
 
 
+class Guard(NamedTuple):
+    """How the evidence-overlap guard is calibrated under CV (T65, D-038)."""
+
+    idf: IdfTable
+    seed: int
+
+
+def fold_overlap(rest: Sequence[Record], guard: Guard) -> tuple[float, str]:
+    """D-038's threshold for one CV fold, from that fold's training records alone: off-topic
+    pairs are built among them and re-scored for overlap (:func:`overlap_only`), so neither
+    a held-out record nor a held-out passage shapes it (CodeRabbit on #57, #58). A fold with
+    no disjoint pair or no faithful answer cannot calibrate the guard: it is off (0)."""
+    pairs = overlap_only(rest, guard.idf, guard.seed)
+    try:
+        return choose_overlap(pairs, rest)[0], "chosen"
+    except ValueError:
+        return 0.0, "off: no off-topic pair or no faithful answer in the training folds"
+
+
 def cross_validated(
     records: Sequence[Record],
     k: int,
     objective: str,
     overlap: float = 0.0,
-    offtopic: Sequence[Record] | None = None,
+    guard: Guard | None = None,
 ) -> tuple[list[Record], list[dict]]:
-    """Each fold decided with thresholds tuned on the other folds (D-032). With
-    ``offtopic`` records (T65), the evidence-overlap threshold is also chosen per fold by
-    D-038's rule, from the training folds' pilot records and the off-topic records made
-    from them, so no held-out record shapes it (CodeRabbit on #57); otherwise it is the
-    fixed ``overlap``."""
+    """Each fold decided with thresholds tuned on the other folds (D-032). With a ``guard``
+    (T65), the evidence-overlap threshold is also chosen per fold by D-038's rule from the
+    training folds alone (:func:`fold_overlap`); otherwise it is the fixed ``overlap``."""
     if k < 2:
         raise ValueError("cross-validation needs k >= 2")
     out: list[Record] = []
@@ -133,13 +151,15 @@ def cross_validated(
             continue
         if not rest:
             raise ValueError(f"fold {f} holds every record; use more folds or more data")
-        tau = overlap
-        if offtopic is not None:
-            train = {r.id for r in rest}
-            tau, _ = choose_overlap([o for o in offtopic if source_id(o) in train], rest)
+        tau, how = overlap, None
+        if guard is not None:
+            tau, how = fold_overlap(rest, guard)
         th, _ = tune_thresholds(rest, objective=objective, overlap=tau)
         out += [redecide(r, th) for r in held]
-        folds.append({"fold": f, "n_held_out": len(held), "thresholds": asdict(th)})
+        info = {"fold": f, "n_held_out": len(held), "thresholds": asdict(th)}
+        if how is not None:
+            info["guard"] = how
+        folds.append(info)
     order = {r.id: i for i, r in enumerate(records)}
     return sorted(out, key=lambda r: order[r.id]), folds
 
@@ -183,17 +203,20 @@ def evaluate(
     k: int,
     overlap: float = 0.0,
     offtopic: Sequence[Record] | None = None,
+    guard: Guard | None = None,
 ) -> dict:
     """In-sample and cross-validated metrics of one system on val (D-032). ``overlap`` is a
-    fixed evidence-overlap threshold (0 = off); with ``offtopic`` records the threshold is
-    chosen by D-038's rule instead: on all of val in-sample, per training fold under CV."""
+    fixed evidence-overlap threshold (0 = off). With ``offtopic`` records and a ``guard``
+    the threshold is chosen by D-038's rule instead: in-sample from all of val and its
+    off-topic records, under CV per training fold (:func:`fold_overlap`)."""
+    if (offtopic is None) != (guard is None):
+        raise ValueError("the guard needs both its off-topic records and its calibration")
     scored = answered(records)
     if offtopic is not None:
-        offtopic = answered(offtopic)
-        overlap, _ = choose_overlap(offtopic, scored)
+        overlap, _ = choose_overlap(answered(offtopic), scored)
     th, grid = tune_thresholds(scored, objective=objective, overlap=overlap)
     in_sample = [redecide(r, th) for r in scored]
-    cv, folds = cross_validated(scored, k, objective, overlap, offtopic)
+    cv, folds = cross_validated(scored, k, objective, overlap, guard)
     return {
         "in_sample": {"thresholds": asdict(th), **metrics(in_sample)},
         "cross_validated": {"k": k, "folds": folds, **metrics(cv)},
@@ -395,6 +418,7 @@ def main(argv: list[str] | None = None) -> int:
                 protocol.threshold_objective,
                 args.folds,
                 offtopic=guard_offtopic.get(name),
+                guard=Guard(idf, args.seed) if name in guard_offtopic else None,
             )
             decided = res.pop("_decided")
             write_jsonl(decided["cross_validated"], run.path(f"{name}.val.cv.jsonl"))
