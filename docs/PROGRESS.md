@@ -7,6 +7,7 @@ Dated log of what was done, what broke, and what's next. Newest first.
 ## 2026-12-14
 
 **Done**
+- **Config resource coverage (#76).** A CPU-only test walks YAML configs and checks each model ID and pinned revision against the same row in RESOURCES.md. The existing entries pass, and disposable missing-model and mismatched-revision configs fail as expected. The Docker suite could not be run in the local environment.
 - #67 (T55 results) merged. Outside contributors opened #72–#74 for issues #69–#71; #72 merged.
 - **CodeRabbit review requests (D-043).** A workflow comments `@coderabbitai review` on outside contributors' pull requests, which CodeRabbit does not review automatically below 10 stars. It needs the secret `CODERABBIT_TRIGGER_TOKEN`; tests pin its security properties.
 - **M1 validation retrieval (#69, D-040).** The main metrics use answerable questions and count exclusions in `n_excluded`. The `all_questions` block reports the full set from the same retrieval. A regression test checks both rows. The committed M1 results still reflect the earlier calculation.
