@@ -33,7 +33,14 @@
  ],
  "ragtruth_langs": [
   "hi",
-  "mr"
+  "bn",
+  "ta",
+  "te",
+  "mr",
+  "kn",
+  "ml",
+  "gu",
+  "pa"
  ],
  "sources": {
   "indicxnli": "Divyanshu/indicxnli@7092c27872e919f31d0496fb8b9c47bd2cba3f6c",
@@ -42,13 +49,13 @@
  "files": {
   "train": {
    "path": "data/processed/aligner/train.jsonl",
-   "pairs": 104530,
-   "sha256": "9fd1badbb8e7d403fc96b7ca4ef00ea5589ba59f44f3ad8a5c382e7a45ff829b"
+   "pairs": 124651,
+   "sha256": "1461e3e6438e55b60e09436b9628ca2a7ac21dc76c8f5d6025e03a2c70c2b72f"
   },
   "val": {
    "path": "data/processed/aligner/val.jsonl",
-   "pairs": 11494,
-   "sha256": "948a88084cf8482eb16f13842f60a498580ffae8681c946745605d712b2f3f10"
+   "pairs": 29354,
+   "sha256": "720b0cc6612e9cbfac6f88bd4a7bd595190e678dbfed0d0e50a80cd188a7e8f5"
   },
   "xnli_dev": {
    "path": "data/processed/aligner/xnli_dev.jsonl",
@@ -68,6 +75,11 @@
      "contradiction": 3000,
      "entailment": 3000,
      "neutral": 3000
+    },
+    "ragtruth": {
+     "contradiction": 71,
+     "entailment": 2441,
+     "neutral": 422
     }
    },
    "gu": {
@@ -80,6 +92,11 @@
      "contradiction": 3000,
      "entailment": 3000,
      "neutral": 3000
+    },
+    "ragtruth": {
+     "contradiction": 69,
+     "entailment": 2457,
+     "neutral": 425
     }
    },
    "hi": {
@@ -109,6 +126,11 @@
      "contradiction": 3000,
      "entailment": 3000,
      "neutral": 3000
+    },
+    "ragtruth": {
+     "contradiction": 68,
+     "entailment": 2454,
+     "neutral": 425
     }
    },
    "ml": {
@@ -121,6 +143,11 @@
      "contradiction": 3000,
      "entailment": 3000,
      "neutral": 3000
+    },
+    "ragtruth": {
+     "contradiction": 66,
+     "entailment": 2375,
+     "neutral": 383
     }
    },
    "mr": {
@@ -150,6 +177,11 @@
      "contradiction": 3000,
      "entailment": 3000,
      "neutral": 3000
+    },
+    "ragtruth": {
+     "contradiction": 57,
+     "entailment": 2353,
+     "neutral": 384
     }
    },
    "ta": {
@@ -162,6 +194,11 @@
      "contradiction": 3000,
      "entailment": 3000,
      "neutral": 3000
+    },
+    "ragtruth": {
+     "contradiction": 67,
+     "entailment": 2353,
+     "neutral": 371
     }
    },
    "te": {
@@ -174,6 +211,11 @@
      "contradiction": 3000,
      "entailment": 3000,
      "neutral": 3000
+    },
+    "ragtruth": {
+     "contradiction": 65,
+     "entailment": 2398,
+     "neutral": 417
     }
    }
   },
@@ -188,6 +230,11 @@
     },
     "indicxnli": {
      "xnli": 9000
+    },
+    "ragtruth": {
+     "baseless": 422,
+     "conflict": 71,
+     "span-free": 2441
     }
    },
    "gu": {
@@ -200,6 +247,11 @@
     },
     "indicxnli": {
      "xnli": 9000
+    },
+    "ragtruth": {
+     "baseless": 425,
+     "conflict": 69,
+     "span-free": 2457
     }
    },
    "hi": {
@@ -229,6 +281,11 @@
     },
     "indicxnli": {
      "xnli": 9000
+    },
+    "ragtruth": {
+     "baseless": 425,
+     "conflict": 68,
+     "span-free": 2454
     }
    },
    "ml": {
@@ -241,6 +298,11 @@
     },
     "indicxnli": {
      "xnli": 9000
+    },
+    "ragtruth": {
+     "baseless": 383,
+     "conflict": 66,
+     "span-free": 2375
     }
    },
    "mr": {
@@ -270,6 +332,11 @@
     },
     "indicxnli": {
      "xnli": 9000
+    },
+    "ragtruth": {
+     "baseless": 384,
+     "conflict": 57,
+     "span-free": 2353
     }
    },
    "ta": {
@@ -282,6 +349,11 @@
     },
     "indicxnli": {
      "xnli": 9000
+    },
+    "ragtruth": {
+     "baseless": 371,
+     "conflict": 67,
+     "span-free": 2353
     }
    },
    "te": {
@@ -294,6 +366,11 @@
     },
     "indicxnli": {
      "xnli": 9000
+    },
+    "ragtruth": {
+     "baseless": 417,
+     "conflict": 65,
+     "span-free": 2398
     }
    }
   }
@@ -305,6 +382,11 @@
      "contradiction": 298,
      "entailment": 298,
      "neutral": 298
+    },
+    "ragtruth": {
+     "contradiction": 30,
+     "entailment": 2293,
+     "neutral": 242
     }
    },
    "gu": {
@@ -312,6 +394,11 @@
      "contradiction": 110,
      "entailment": 110,
      "neutral": 110
+    },
+    "ragtruth": {
+     "contradiction": 27,
+     "entailment": 2337,
+     "neutral": 270
     }
    },
    "hi": {
@@ -331,6 +418,11 @@
      "contradiction": 140,
      "entailment": 140,
      "neutral": 140
+    },
+    "ragtruth": {
+     "contradiction": 26,
+     "entailment": 2295,
+     "neutral": 253
     }
    },
    "ml": {
@@ -338,6 +430,11 @@
      "contradiction": 306,
      "entailment": 306,
      "neutral": 306
+    },
+    "ragtruth": {
+     "contradiction": 27,
+     "entailment": 2308,
+     "neutral": 242
     }
    },
    "mr": {
@@ -357,6 +454,11 @@
      "contradiction": 149,
      "entailment": 149,
      "neutral": 149
+    },
+    "ragtruth": {
+     "contradiction": 25,
+     "entailment": 2213,
+     "neutral": 213
     }
    },
    "ta": {
@@ -364,6 +466,11 @@
      "contradiction": 205,
      "entailment": 205,
      "neutral": 205
+    },
+    "ragtruth": {
+     "contradiction": 27,
+     "entailment": 2288,
+     "neutral": 224
     }
    },
    "te": {
@@ -371,6 +478,11 @@
      "contradiction": 380,
      "entailment": 380,
      "neutral": 380
+    },
+    "ragtruth": {
+     "contradiction": 26,
+     "entailment": 2257,
+     "neutral": 237
     }
    }
   },
@@ -382,6 +494,11 @@
      "injected-TEMPORAL": 212,
      "near-topic": 148,
      "off-topic": 150
+    },
+    "ragtruth": {
+     "baseless": 242,
+     "conflict": 30,
+     "span-free": 2293
     }
    },
    "gu": {
@@ -391,6 +508,11 @@
      "injected-TEMPORAL": 55,
      "near-topic": 56,
      "off-topic": 54
+    },
+    "ragtruth": {
+     "baseless": 270,
+     "conflict": 27,
+     "span-free": 2337
     }
    },
    "hi": {
@@ -414,6 +536,11 @@
      "injected-TEMPORAL": 63,
      "near-topic": 62,
      "off-topic": 78
+    },
+    "ragtruth": {
+     "baseless": 253,
+     "conflict": 26,
+     "span-free": 2295
     }
    },
    "ml": {
@@ -423,6 +550,11 @@
      "injected-TEMPORAL": 189,
      "near-topic": 157,
      "off-topic": 149
+    },
+    "ragtruth": {
+     "baseless": 242,
+     "conflict": 27,
+     "span-free": 2308
     }
    },
    "mr": {
@@ -446,6 +578,11 @@
      "injected-TEMPORAL": 94,
      "near-topic": 74,
      "off-topic": 75
+    },
+    "ragtruth": {
+     "baseless": 213,
+     "conflict": 25,
+     "span-free": 2213
     }
    },
    "ta": {
@@ -455,6 +592,11 @@
      "injected-TEMPORAL": 107,
      "near-topic": 98,
      "off-topic": 107
+    },
+    "ragtruth": {
+     "baseless": 224,
+     "conflict": 27,
+     "span-free": 2288
     }
    },
    "te": {
@@ -464,6 +606,11 @@
      "injected-TEMPORAL": 209,
      "near-topic": 193,
      "off-topic": 187
+    },
+    "ragtruth": {
+     "baseless": 237,
+     "conflict": 26,
+     "span-free": 2257
     }
    }
   }
@@ -648,6 +795,21 @@
     "skipped: nothing to inject": 1014,
     "skipped: short sentence": 4
    },
+   "ragtruth train": {
+    "skipped: refusal": 11,
+    "skipped: short sentence": 81,
+    "used baseless": 422,
+    "used conflict": 71,
+    "used span-free": 2441
+   },
+   "ragtruth val": {
+    "skipped: passage shared with train": 10,
+    "skipped: refusal": 5,
+    "skipped: short sentence": 48,
+    "used baseless": 242,
+    "used conflict": 30,
+    "used span-free": 2293
+   },
    "indicxnli train": {
     "skipped: repeated pair": 377,
     "used contradiction": 3000,
@@ -678,6 +840,21 @@
     "sentences used": 205,
     "skipped: nothing to inject": 717,
     "skipped: short sentence": 9
+   },
+   "ragtruth train": {
+    "skipped: refusal": 11,
+    "skipped: short sentence": 24,
+    "used baseless": 371,
+    "used conflict": 67,
+    "used span-free": 2353
+   },
+   "ragtruth val": {
+    "skipped: passage shared with train": 9,
+    "skipped: refusal": 5,
+    "skipped: short sentence": 26,
+    "used baseless": 224,
+    "used conflict": 27,
+    "used span-free": 2288
    },
    "indicxnli train": {
     "skipped: repeated pair": 416,
@@ -710,6 +887,21 @@
     "sentences used": 380,
     "skipped: nothing to inject": 1237,
     "skipped: short sentence": 40
+   },
+   "ragtruth train": {
+    "skipped: refusal": 11,
+    "skipped: short sentence": 25,
+    "used baseless": 417,
+    "used conflict": 65,
+    "used span-free": 2398
+   },
+   "ragtruth val": {
+    "skipped: passage shared with train": 10,
+    "skipped: refusal": 5,
+    "skipped: short sentence": 27,
+    "used baseless": 237,
+    "used conflict": 26,
+    "used span-free": 2257
    },
    "indicxnli train": {
     "skipped: repeated pair": 460,
@@ -789,6 +981,21 @@
     "skipped: nothing to inject": 375,
     "skipped: short sentence": 18
    },
+   "ragtruth train": {
+    "skipped: refusal": 11,
+    "skipped: short sentence": 25,
+    "used baseless": 425,
+    "used conflict": 68,
+    "used span-free": 2454
+   },
+   "ragtruth val": {
+    "skipped: passage shared with train": 10,
+    "skipped: refusal": 5,
+    "skipped: short sentence": 30,
+    "used baseless": 253,
+    "used conflict": 26,
+    "used span-free": 2295
+   },
    "indicxnli train": {
     "skipped: repeated pair": 377,
     "used contradiction": 3000,
@@ -819,6 +1026,21 @@
     "sentences used": 306,
     "skipped: nothing to inject": 992,
     "skipped: short sentence": 20
+   },
+   "ragtruth train": {
+    "skipped: refusal": 11,
+    "skipped: short sentence": 24,
+    "used baseless": 383,
+    "used conflict": 66,
+    "used span-free": 2375
+   },
+   "ragtruth val": {
+    "skipped: passage shared with train": 10,
+    "skipped: refusal": 5,
+    "skipped: short sentence": 27,
+    "used baseless": 242,
+    "used conflict": 27,
+    "used span-free": 2308
    },
    "indicxnli train": {
     "skipped: repeated pair": 572,
@@ -852,6 +1074,21 @@
     "skipped: nothing to inject": 362,
     "skipped: short sentence": 10
    },
+   "ragtruth train": {
+    "skipped: refusal": 11,
+    "skipped: short sentence": 24,
+    "used baseless": 425,
+    "used conflict": 69,
+    "used span-free": 2457
+   },
+   "ragtruth val": {
+    "skipped: passage shared with train": 10,
+    "skipped: refusal": 5,
+    "skipped: short sentence": 28,
+    "used baseless": 270,
+    "used conflict": 27,
+    "used span-free": 2337
+   },
    "indicxnli train": {
     "skipped: repeated pair": 392,
     "used contradiction": 3000,
@@ -881,6 +1118,21 @@
     "neutral off-topic": 75,
     "sentences used": 149,
     "skipped: nothing to inject": 431
+   },
+   "ragtruth train": {
+    "skipped: refusal": 11,
+    "skipped: short sentence": 18,
+    "used baseless": 384,
+    "used conflict": 57,
+    "used span-free": 2353
+   },
+   "ragtruth val": {
+    "skipped: passage shared with train": 10,
+    "skipped: refusal": 5,
+    "skipped: short sentence": 17,
+    "used baseless": 213,
+    "used conflict": 25,
+    "used span-free": 2213
    },
    "indicxnli train": {
     "skipped: repeated pair": 368,

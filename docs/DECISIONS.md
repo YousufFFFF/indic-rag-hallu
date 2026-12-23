@@ -826,6 +826,7 @@ Short ADR-style records of every non-obvious choice. Newest last. Each entry: co
 
      A sentence overlapping a span by any character takes its label: it states part of the unsupported content, so it is not entailed as a whole. Refusals are skipped. Measured for hi: 2,924 train pairs, 83% entailment and 2.5% contradiction.
 - **Rebuilt before training.** Translated RAGTruth exists for hi and mr only so far, so the val pairs of the other seven languages are IndicQA pairs only. The pairs are rebuilt when T61 has translated all nine languages, and training starts from that build; the committed summary records which languages had RAGTruth.
+  - **Done 2026-12-23, still before any training.** All nine languages now have RAGTruth pairs. Train has 124,651 pairs (81,000 IndicXNLI, 17,595 IndicQA, 26,056 RAGTruth) and val 29,354 (6,132 IndicQA, 23,222 RAGTruth); IndicXNLI dev is byte-identical to the first build. No premise is shared between train and val. RAGTruth's val pairs, which decide the selection, hold 2,451 (pa) to 2,732 (mr) pairs per language.
 - **Splits.**
   - Train pairs come only from IndicQA train passages, RAGTruth train and IndicXNLI train.
   - Val pairs come from IndicQA val passages and from our RAGTruth val split, which is RAGTruth's own test split (D-047).
@@ -919,7 +920,7 @@ Short ADR-style records of every non-obvious choice. Newest last. Each entry: co
 
 ## D-056 · C5 cross-lingual transfer: two arms of the same size, compared per language (2026-12-16, T73, before any training)
 
-- **Context.** C5 (CLAUDE.md §4.3) asks how well an aligner trained on Hindi only works on the other eight languages, and whether the drop follows resource level (D-055). Training on Hindi only also means training on fewer pairs: in the committed build Hindi has 14,441 of 104,530 train pairs (9,000 IndicXNLI, 2,517 IndicQA, 2,924 RAGTruth). Comparing a Hindi-only model with the T63 model trained on every language would mix the language effect with a 7× difference in data. Everything below is fixed before any training. Code: `c5_train_indices` and `paired_gap` in `src/indichallu/detection/aligner_train.py`; `scripts/train_aligner.py train --c5-arm` and `c5-summary`; config `configs/aligner/train.yaml` (`c5`).
+- **Context.** C5 (CLAUDE.md §4.3) asks how well an aligner trained on Hindi only works on the other eight languages, and whether the drop follows resource level (D-055). Training on Hindi only also means training on fewer pairs: in the 23 Dec build Hindi has 14,441 of 124,651 train pairs (9,000 IndicXNLI, 2,517 IndicQA, 2,924 RAGTruth). Comparing a Hindi-only model with the T63 model trained on every language would mix the language effect with an 8.6× difference in data. Everything below is fixed before any training. Code: `c5_train_indices` and `paired_gap` in `src/indichallu/detection/aligner_train.py`; `scripts/train_aligner.py train --c5-arm` and `c5-summary`; config `configs/aligner/train.yaml` (`c5`).
 - **Two arms, the same backbone and recipe.**
   - The backbone is the candidate T63 selected (D-053). The script refuses any other candidate, and refuses a selection made with other pair files.
   - The recipe is D-053's, unchanged: 2 epochs, the same learning rate and batches, seed 13. No arm is tuned or selected on val, so the val scores of both arms are free of selection bias.
