@@ -8,7 +8,7 @@ Dated log of what was done, what broke, and what's next. Newest first.
 
 **Done**
 
-- **First training timings of the C3 aligner (T63, D-053), no model trained yet.** Full training is estimated at 0.47 h for MuRIL and 1.10 h for mmBERT on a T4. mDeBERTa ran out of memory at 16 pairs per batch, so it now trains at 8 × 4 (same effective batch), and the trainer tries the longest batch right after the first step. Next: timings of mDeBERTa, XLM-R and IndicBERTv2, then the reference and the five candidates.
+- **Training timings of the C3 aligner (T63, D-053), no model trained yet.** The five candidates need about 4.8 GPU-hours together on a T4, plus scoring. mDeBERTa first ran out of memory at 16 pairs per batch, so it now trains at 8 × 4 (same effective batch), and the trainer tries the longest batch right after the first step; with that, all five fit. Next: the reference and the five candidates.
 
 ---
 

@@ -403,6 +403,7 @@ def test_longest_batch_is_tried_and_changes_nothing(tmp_path, monkeypatch):
         "pairs": 2,
         "tokens": max(len(f["input_ids"]) for f in feats),
         "peak_gib": None,
+        "peak_reserved_gib": None,
     }
     assert torch.equal(weights[0], weights[1])
 

@@ -207,18 +207,21 @@ def longest_batch_check(model, enc: Mapping[str, Any], *, device: str, use_amp: 
     state is put back and no weight changes, so training goes on as if it had not run."""
     import torch
 
-    cuda = torch.device(device).type == "cuda"
+    dev = torch.device(device)
+    cuda = dev.type == "cuda"
+    gpu = (torch.cuda.current_device() if dev.index is None else dev.index) if cuda else None
     if cuda:
-        torch.cuda.reset_peak_memory_stats()
-    with torch.random.fork_rng(devices=[torch.cuda.current_device()] if cuda else []):
+        torch.cuda.reset_peak_memory_stats(gpu)
+    with torch.random.fork_rng(devices=[gpu] if cuda else []):
         for _ in range(2):
             with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp):
                 logits = model(**enc).logits
             logits.float().logsumexp(-1).mean().backward()
     model.zero_grad(set_to_none=True)
     rows, tokens = enc["input_ids"].shape
-    peak = round(torch.cuda.max_memory_allocated() / 2**30, 2) if cuda else None
-    return {"pairs": rows, "tokens": tokens, "peak_gib": peak}
+    peak = round(torch.cuda.max_memory_allocated(gpu) / 2**30, 2) if cuda else None
+    reserved = round(torch.cuda.max_memory_reserved(gpu) / 2**30, 2) if cuda else None
+    return {"pairs": rows, "tokens": tokens, "peak_gib": peak, "peak_reserved_gib": reserved}
 
 
 def train(
@@ -312,6 +315,7 @@ def train(
                 enc = {k: v.to(device) for k, v in enc.items()}
                 check = longest_batch_check(model, enc, device=device, use_amp=use_amp)
                 del enc
+                print(f"  longest batch fits: {check}", flush=True)
             done = step == total or (max_steps is not None and step >= max_steps)
             if step % recipe.log_every == 0 or done:
                 losses = torch.stack(window).float()
@@ -336,6 +340,8 @@ def train(
                 break
         if max_steps is not None and step >= max_steps:
             break
+    if not check:
+        print("  warning: no step was applied, so the longest batch was not tried", flush=True)
     counts = {"micro_batches": micro, "nonfinite_losses": nonfinite, "skipped_steps": skipped}
     stats = _train_stats(step, total, warmup, counts, started, step_times, recipe)
     return {**stats, "longest_batch": check}
