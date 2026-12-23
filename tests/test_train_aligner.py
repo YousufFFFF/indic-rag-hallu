@@ -225,6 +225,8 @@ def test_timing_run_saves_and_scores_nothing(setup):
     assert timing["training"]["optimizer_steps"] == 3 and timing["mode"] == "timing"
     assert timing["training"]["estimated_total_seconds"] >= 0
     assert timing["training"]["timing_includes_startup"]  # 3 steps <= the 10 left out
+    longest = timing["training"]["longest_batch"]
+    assert longest["pairs"] == 2 and longest["tokens"] <= 32 and longest["peak_gib"] is None
     assert not (run / "metrics.json").exists() and not (run / "val_scores.jsonl").exists()
     assert set((s["root"] / "ckpt").glob("*")) == ckpts
     with pytest.raises(ValueError, match="timing run cannot be selected"):
@@ -361,6 +363,48 @@ def test_uneven_micro_batches_give_the_mean_over_examples(tmp_path, monkeypatch)
         weights.append(torch.cat([p.detach().flatten() for p in model.parameters()]))
         assert (weights[-1] - start).abs().max() > 1e-4  # the step did move the weights
     assert torch.allclose(weights[0], weights[1], atol=1e-6)
+
+
+def test_longest_batch_is_tried_and_changes_nothing(tmp_path, monkeypatch):
+    """The check sees the longest pairs, and training ends with the same weights as without
+    it: dropout is on, so a random state that is not put back would show."""
+    import torch
+    from transformers import BertConfig, BertForSequenceClassification
+
+    from indichallu.detection import aligner_train as at
+
+    tok, n = tiny_tokenizer(tmp_path)
+    conf = BertConfig(
+        vocab_size=n,
+        hidden_size=16,
+        num_hidden_layers=1,
+        num_attention_heads=2,
+        intermediate_size=32,
+        max_position_embeddings=64,
+        num_labels=3,
+        hidden_dropout_prob=0.5,
+    )
+    pairs = [("w1", "w2 yes"), ("w3 w4 w5 w6 w7 w8", "w9 no"), ("w1 w2", "w3 maybe")] * 2
+    feats, _ = encode_pairs(tok, pairs, 32)
+    recipe = Recipe(epochs=2, effective_batch=2, max_length=32, warmup_ratio=0.0)
+    c = Candidate("x", "m", "r", "t", 1e-2, 2, 1)
+    weights, stats = [], []
+    for real in (True, False):
+        if not real:
+            monkeypatch.setattr(at, "longest_batch_check", lambda *a, **k: {})
+        torch.manual_seed(0)
+        model = BertForSequenceClassification(conf)
+        labels = [0, 2, 1] * 2
+        stats.append(
+            train(model, tok, feats, labels, c, recipe, seed=13, device="cpu", log=lambda r: None)
+        )
+        weights.append(torch.cat([p.detach().flatten() for p in model.parameters()]))
+    assert stats[0]["longest_batch"] == {
+        "pairs": 2,
+        "tokens": max(len(f["input_ids"]) for f in feats),
+        "peak_gib": None,
+    }
+    assert torch.equal(weights[0], weights[1])
 
 
 def test_committed_config_is_d053():

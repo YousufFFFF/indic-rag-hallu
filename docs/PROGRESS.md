@@ -4,6 +4,14 @@ Dated log of what was done, what broke, and what's next. Newest first.
 
 ---
 
+## 2026-12-24
+
+**Done**
+
+- **First training timings of the C3 aligner (T63, D-053), no model trained yet.** Full training is estimated at 0.47 h for MuRIL and 1.10 h for mmBERT on a T4. mDeBERTa ran out of memory at 16 pairs per batch, so it now trains at 8 × 4 (same effective batch), and the trainer tries the longest batch right after the first step. Next: timings of mDeBERTa, XLM-R and IndicBERTv2, then the reference and the five candidates.
+
+---
+
 ## 2026-12-23
 
 **Done**
