@@ -282,7 +282,7 @@ def train_candidate(candidate, cfg, recipe, summary, prepared, args) -> Path:
             "head": head,
             "n_params": sum(p.numel() for p in model.parameters()),
             "device": device,
-            "gpu": torch.cuda.get_device_name(0) if device.startswith("cuda") else None,
+            "gpu": torch.cuda.get_device_name(device) if device.startswith("cuda") else None,
             "data": run_config(cfg, summary, mode, candidate)["data"],
             "c5": c5,
             "encoding": enc_stats,

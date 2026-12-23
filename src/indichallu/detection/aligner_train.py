@@ -217,6 +217,8 @@ def longest_batch_check(model, enc: Mapping[str, Any], *, device: str, use_amp: 
             with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp):
                 logits = model(**enc).logits
             logits.float().logsumexp(-1).mean().backward()
+    if cuda:  # its queued work must not count towards the next step's time
+        torch.cuda.synchronize(gpu)
     model.zero_grad(set_to_none=True)
     rows, tokens = enc["input_ids"].shape
     peak = round(torch.cuda.max_memory_allocated(gpu) / 2**30, 2) if cuda else None
@@ -308,7 +310,7 @@ def train(
                 sched.step()
             step += 1
             if torch.device(device).type == "cuda":
-                torch.cuda.synchronize()
+                torch.cuda.synchronize(device)
             step_times.append(time.monotonic() - t0)
             if not check and opt.state:  # a skipped step leaves no optimizer state
                 enc = tokenizer.pad([dict(feats[i]) for i in longest], return_tensors="pt")
