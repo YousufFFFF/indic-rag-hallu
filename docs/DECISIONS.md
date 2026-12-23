@@ -705,6 +705,10 @@ Short ADR-style records of every non-obvious choice. Newest last. Each entry: co
   - **Kept:** bn 957 of 1,000 responses (40 dropped for broken markers, 3 for a sentence mixing both relations); ta 923 (74 and 3); ml 925 (70 and 3, and 2 cut at the length limit). Hallucinated responses kept: bn 224 of 250 in train and 143 of 160 in val; ta 205 and 128; ml 204 and 131.
   - **Tamil and Malayalam lose multi-span responses as Punjabi does.** Kept share by number of spans: bn 100% (0 spans), 93.6% (1), 88.6% (2), 70.9% (3+); ta 100%, 89.5%, 73.9%, 52.7%; ml 100%, 88.8%, 77.3%, 54.5%. The same caution as for Punjabi applies, and the rule stays.
   - **Time:** 1.96 h (bn), 2.06 h (ta) and 2.60 h (ml), 6.6 GPU-hours together.
+- **Session 3 of 3: te and kn (2026-12-23).** Run `20261223-091421-t61-translate-87049ded`, commit d57c765 (clean), Kaggle T4; the entries of the other seven languages are unchanged. All nine languages are now translated.
+  - **Kept:** te 952 of 1,000 responses (45 dropped for broken markers, 3 for a sentence mixing both relations); kn 958 (39 and 3). Hallucinated responses kept: te 222 of 250 in train and 140 of 160 in val; kn 225 and 143.
+  - **Kept share by number of spans:** te 100% (0 spans), 94.8% (1), 81.8% (2), 67.3% (3+); kn 100%, 94.8%, 85.2%, 72.7%. Both lose fewer multi-span responses than Punjabi, Tamil and Malayalam.
+  - **Time:** 2.61 h (te) and 2.10 h (kn), 4.7 GPU-hours together.
 
 ## D-048 · Baseline B3: Gemma 3 12B as judge, prompt and decision rule (2026-12-15, T58, before any evaluation)
 
