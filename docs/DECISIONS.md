@@ -822,6 +822,7 @@ Short ADR-style records of every non-obvious choice. Newest last. Each entry: co
 
      A sentence overlapping a span by any character takes its label: it states part of the unsupported content, so it is not entailed as a whole. Refusals are skipped. Measured for hi: 2,924 train pairs, 83% entailment and 2.5% contradiction.
 - **Rebuilt before training.** Translated RAGTruth exists for hi and mr only so far, so the val pairs of the other seven languages are IndicQA pairs only. The pairs are rebuilt when T61 has translated all nine languages, and training starts from that build; the committed summary records which languages had RAGTruth.
+  - **Done 2026-12-23, still before any training.** All nine languages now have RAGTruth pairs. Train has 124,651 pairs (81,000 IndicXNLI, 17,595 IndicQA, 26,056 RAGTruth) and val 29,354 (6,132 IndicQA, 23,222 RAGTruth); IndicXNLI dev is byte-identical to the first build. No premise is shared between train and val. RAGTruth's val pairs, which decide the selection, hold 2,451 (pa) to 2,732 (mr) pairs per language.
 - **Splits.**
   - Train pairs come only from IndicQA train passages, RAGTruth train and IndicXNLI train.
   - Val pairs come from IndicQA val passages and from our RAGTruth val split, which is RAGTruth's own test split (D-047).
