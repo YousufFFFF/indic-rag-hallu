@@ -4,6 +4,7 @@ lang: hi
 detection: m1            # configs/detection/m1.yaml, with ours_c2's val thresholds as the demo
 protocol: m1             # refusals are their own outcome (D-029)
 seed: 81
+generators: [qwen3-4b, qwen25-7b, llama31-8b]   # one T56 val run of each, no more, no fewer
 answers: 240             # distinct answers scored, in seeded order, over the generators' val runs
 verdicts: [CONTRADICTED, SUPPORTED]   # the verdicts whose link is shown as evidence
 items: 40                # claims judged: those where the two rules choose different passages
