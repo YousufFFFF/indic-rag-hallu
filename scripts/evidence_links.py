@@ -58,27 +58,31 @@ def order(seed: int, key: str) -> str:
 # --- score -------------------------------------------------------------------------------
 
 
-def natural_answers(runs: Path, lang: str, n: int, seed: int) -> tuple[list[Record], list[str]]:
+def natural_answers(
+    runs: Path, lang: str, generators: list[str], n: int, seed: int
+) -> tuple[list[Record], list[str]]:
     """``n`` distinct (question, answer) records of the language's T56 val runs, and the run
     folders they come from. Ids get the generator's name, since the runs share questions."""
     folders = sorted(p for p in runs.glob(f"*-t56-*-{lang}-val-*") if p.is_dir())
     if not folders:
         raise SystemExit(f"no T56 {lang} val run under {runs}")
     found: dict[tuple[str, str], Record] = {}
+    seen = []
     for folder in folders:
         meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
         if meta["status"] != "completed":
             raise SystemExit(f"{folder.name}: run status {meta['status']!r}, not completed")
         generator = meta["name"].removeprefix("t56-").removesuffix(f"-{lang}-val")
+        seen.append(generator)
         for r in read_jsonl(folder / "records.jsonl"):
             if r.lang != lang or r.split is not Split.VAL:
                 raise SystemExit(f"{folder.name}: {r.id} is not a {lang} val record")
             copy = r.model_copy(update={"id": f"{r.id}-{generator}"})
             found.setdefault((r.question, r.answer), copy)
+    if sorted(seen) != sorted(generators):
+        raise SystemExit(f"need one {lang} val run of each of {generators}, found {seen}")
     if len(found) < n:
-        raise SystemExit(
-            f"{len(found)} distinct answers, {n} needed: is a generator's run missing?"
-        )
+        raise SystemExit(f"{len(found)} distinct answers, {n} needed")
     records = sorted(found.values(), key=lambda r: order(seed, r.id))
     return records[:n], [f.name for f in folders]
 
@@ -90,7 +94,7 @@ def score(cfg: dict, runs: Path, results_root: Path) -> Path:
     from indichallu.runs import start_run
 
     lang = cfg["lang"]
-    records, folders = natural_answers(runs, lang, cfg["answers"], cfg["seed"])
+    records, folders = natural_answers(runs, lang, cfg["generators"], cfg["answers"], cfg["seed"])
     summary = REPO_ROOT / "results" / "m1" / f"val_{lang}.json"
     val = json.loads(summary.read_text(encoding="utf-8"))["detection_val"]["ours_c2"]
     thresholds = val["in_sample"]["thresholds"]

@@ -168,10 +168,12 @@ def test_too_few_answers_are_refused(tmp_path):
     (folder / "meta.json").write_text(json.dumps(meta), "utf-8")
     lines = [evl.record_to_json(record(n)) for n in range(3)]
     (folder / "records.jsonl").write_text("\n".join(lines) + "\n", "utf-8")
-    records, _ = evl.natural_answers(tmp_path, "hi", 3, 1)
+    records, _ = evl.natural_answers(tmp_path, "hi", ["gen"], 3, 1)
     assert {r.id for r in records} == {"hi-0-gen", "hi-1-gen", "hi-2-gen"}
     with pytest.raises(SystemExit, match="3 distinct answers, 4 needed"):
-        evl.natural_answers(tmp_path, "hi", 4, 1)
+        evl.natural_answers(tmp_path, "hi", ["gen"], 4, 1)
+    with pytest.raises(SystemExit, match="one hi val run of each"):  # a generator is missing
+        evl.natural_answers(tmp_path, "hi", ["gen", "other"], 3, 1)
 
 
 def test_committed_config_is_d081():
