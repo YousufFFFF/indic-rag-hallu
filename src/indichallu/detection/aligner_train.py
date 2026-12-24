@@ -197,6 +197,35 @@ def optimizer_steps(n: int, candidate: Candidate, recipe: Recipe) -> int:
     return math.ceil(per_epoch / candidate.grad_accum) * recipe.epochs
 
 
+def longest_batch_check(model, enc: Mapping[str, Any], *, device: str, use_amp: bool) -> dict:
+    """Forward and backward on one padded batch, twice, and throw the gradients away.
+
+    Called after the first applied optimizer step with the longest batch of the data, so a batch
+    split that does not fit the GPU fails in the first minute and not hours into a run
+    (mDeBERTa's timing run, 2026-12-23). By then the optimizer state is allocated, and the
+    second pass runs with the gradients of the first in memory, as in training. The random
+    state is put back and no weight changes, so training goes on as if it had not run."""
+    import torch
+
+    dev = torch.device(device)
+    cuda = dev.type == "cuda"
+    gpu = (torch.cuda.current_device() if dev.index is None else dev.index) if cuda else None
+    if cuda:
+        torch.cuda.reset_peak_memory_stats(gpu)
+    with torch.random.fork_rng(devices=[gpu] if cuda else []):
+        for _ in range(2):
+            with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp):
+                logits = model(**enc).logits
+            logits.float().logsumexp(-1).mean().backward()
+    if cuda:  # its queued work must not count towards the next step's time
+        torch.cuda.synchronize(gpu)
+    model.zero_grad(set_to_none=True)
+    rows, tokens = enc["input_ids"].shape
+    peak = round(torch.cuda.max_memory_allocated(gpu) / 2**30, 2) if cuda else None
+    reserved = round(torch.cuda.max_memory_reserved(gpu) / 2**30, 2) if cuda else None
+    return {"pairs": rows, "tokens": tokens, "peak_gib": peak, "peak_reserved_gib": reserved}
+
+
 def train(
     model,
     tokenizer,
@@ -217,8 +246,9 @@ def train(
     over its examples, however the micro-batches are sized. A step the fp16 gradient scaler
     skips (inf or NaN gradients) does not advance the schedule, as in the HF Trainer, and is
     counted; the run stops when too many losses are not finite or too many steps are
-    skipped. ``max_steps`` stops early, for timing only: such a model is never saved or
-    scored."""
+    skipped. The longest batch is tried once after the first applied step
+    (:func:`longest_batch_check`). ``max_steps`` stops early, for timing only: such a
+    model is never saved or scored."""
     import torch
     from transformers import get_linear_schedule_with_warmup
 
@@ -244,6 +274,8 @@ def train(
     y = torch.tensor(list(labels), dtype=torch.long)
     model.to(device)
     model.train()
+    longest = sorted(range(len(feats)), key=lambda i: -lengths[i])[: candidate.batch_size]
+    check: dict = {}
 
     step, micro, nonfinite, skipped = 0, 0, 0, 0
     window: list = []
@@ -278,8 +310,14 @@ def train(
                 sched.step()
             step += 1
             if torch.device(device).type == "cuda":
-                torch.cuda.synchronize()
+                torch.cuda.synchronize(device)
             step_times.append(time.monotonic() - t0)
+            if not check and opt.state:  # a skipped step leaves no optimizer state
+                enc = tokenizer.pad([dict(feats[i]) for i in longest], return_tensors="pt")
+                enc = {k: v.to(device) for k, v in enc.items()}
+                check = longest_batch_check(model, enc, device=device, use_amp=use_amp)
+                del enc
+                print(f"  longest batch fits: {check}", flush=True)
             done = step == total or (max_steps is not None and step >= max_steps)
             if step % recipe.log_every == 0 or done:
                 losses = torch.stack(window).float()
@@ -304,8 +342,11 @@ def train(
                 break
         if max_steps is not None and step >= max_steps:
             break
+    if not check:
+        print("  warning: no step was applied, so the longest batch was not tried", flush=True)
     counts = {"micro_batches": micro, "nonfinite_losses": nonfinite, "skipped_steps": skipped}
-    return _train_stats(step, total, warmup, counts, started, step_times, recipe)
+    stats = _train_stats(step, total, warmup, counts, started, step_times, recipe)
+    return {**stats, "longest_batch": check}
 
 
 def check_divergence(step: int, micro: int, nonfinite: int, skipped: int, recipe: Recipe) -> None:

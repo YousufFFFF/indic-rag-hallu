@@ -51,8 +51,8 @@ candidates:
     revision: b5113eb38ab63efdd7f280f8c144ea8b13f978ce
     licence: MIT
     lr: 2.0e-5
-    batch_size: 16
-    grad_accum: 2
+    batch_size: 8             # 16 ran out of memory on a 16 GB T4 (D-053, 23 Dec)
+    grad_accum: 4
   - name: xlmr-large
     model_id: FacebookAI/xlm-roberta-large
     revision: c23d21b0620b635a76227c604d44e43a9f0ee389
