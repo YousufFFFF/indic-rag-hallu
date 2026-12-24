@@ -99,7 +99,7 @@ def test_the_page_is_blind_and_the_key_matches(idf):
     records = [record(n) for n in range(12)]
     differ, _ = evl.candidates(records, idf, ["CONTRADICTED"])
     chosen = evl.draw(differ, {"seed": 1, "items": 12, "max_contradicted": 12})
-    items, key = evl.build_items(chosen, 1)
+    items, key = evl.build_items(chosen, "private")
     assert {k["A"]["rule"] for k in key} == {"nli", "overlap"}  # sides are shuffled
     for it, k in zip(items, key, strict=True):
         assert it[next(s for s in "AB" if k[s]["rule"] == "overlap")] == LAMPS
@@ -117,6 +117,7 @@ def test_result_applies_the_fixed_rule(tmp_path):
     side = {"A": {"rule": "overlap"}, "B": {"rule": "nli"}}
     items = [{"n": n, "verdict": "SUPPORTED", **side} for n in range(1, 13)]
     key = {"digest": "d", "run_id": "r", "git_commit": "c", "answers_scored": 9, "claims": {}}
+    key |= {"planned_items": 40, "decision": {"max_p": 0.05}}
     (tmp_path / "key.json").write_text(json.dumps({**key, "items": items}), "utf-8")
     cfg = {"lang": "hi", "decision": {"max_p": 0.05}}
 
@@ -138,6 +139,39 @@ def test_result_applies_the_fixed_rule(tmp_path):
         run(["C"] * 12)
     with pytest.raises(SystemExit, match="another sheet"):
         run(["A"] * 12, digest="other")
+    assert (clear["planned_items"], clear["judged"]) == (40, 12)  # a short sheet shows
+    cfg["decision"] = {"max_p": 0.1}
+    with pytest.raises(SystemExit, match="rule changed"):
+        run(["A"] * 12)
+
+
+def test_the_sheet_keeps_its_random_sides_in_the_key(tmp_path, monkeypatch, idf):
+    run = tmp_path / "run"
+    run.mkdir()
+    meta = {"status": "completed", "run_id": "r", "git": {"dirty": False, "commit": "c"}}
+    (run / "meta.json").write_text(json.dumps(meta), "utf-8")
+    lines = [evl.record_to_json(record(n)) for n in range(12)]
+    (run / "records.jsonl").write_text("\n".join(lines) + "\n", "utf-8")
+    monkeypatch.setattr(evl, "train_idf", lambda lang: idf)
+    cfg = evl.load_config()
+    a, b = (evl.sheet(cfg, run, tmp_path / x) for x in "ab")
+    assert a["side_seed"] != b["side_seed"] and a["decision"] == cfg["decision"]
+    assert a["side_seed"] not in (tmp_path / "a" / "evidence-links-hi.html").read_text("utf-8")
+    with pytest.raises(SystemExit, match="exists"):
+        evl.sheet(cfg, run, tmp_path / "a")
+
+
+def test_too_few_answers_are_refused(tmp_path):
+    folder = tmp_path / "1-t56-gen-hi-val-x"
+    folder.mkdir()
+    meta = {"status": "completed", "name": "t56-gen-hi-val"}
+    (folder / "meta.json").write_text(json.dumps(meta), "utf-8")
+    lines = [evl.record_to_json(record(n)) for n in range(3)]
+    (folder / "records.jsonl").write_text("\n".join(lines) + "\n", "utf-8")
+    records, _ = evl.natural_answers(tmp_path, "hi", 3, 1)
+    assert {r.id for r in records} == {"hi-0-gen", "hi-1-gen", "hi-2-gen"}
+    with pytest.raises(SystemExit, match="3 distinct answers, 4 needed"):
+        evl.natural_answers(tmp_path, "hi", 4, 1)
 
 
 def test_committed_config_is_d081():

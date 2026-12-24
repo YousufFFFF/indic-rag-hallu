@@ -26,6 +26,7 @@ import argparse
 import hashlib
 import json
 import random
+import secrets
 import sys
 from collections import Counter
 from math import comb
@@ -74,6 +75,10 @@ def natural_answers(runs: Path, lang: str, n: int, seed: int) -> tuple[list[Reco
                 raise SystemExit(f"{folder.name}: {r.id} is not a {lang} val record")
             copy = r.model_copy(update={"id": f"{r.id}-{generator}"})
             found.setdefault((r.question, r.answer), copy)
+    if len(found) < n:
+        raise SystemExit(
+            f"{len(found)} distinct answers, {n} needed: is a generator's run missing?"
+        )
     records = sorted(found.values(), key=lambda r: order(seed, r.id))
     return records[:n], [f.name for f in folders]
 
@@ -91,7 +96,9 @@ def score(cfg: dict, runs: Path, results_root: Path) -> Path:
     thresholds = val["in_sample"]["thresholds"]
     det_cfg = load_detection_config(cfg["detection"])
     config = {**cfg, "thresholds": thresholds, "sources": folders, "detector": det_cfg}
-    with start_run(config, name=f"evidence-links-{lang}", results_root=results_root) as run:
+    with start_run(
+        config, name=f"evidence-links-{lang}", results_root=results_root, require_clean=True
+    ) as run:
         run.add_model("aligner", det_cfg["nli"]["model_id"], revision=det_cfg["nli"]["revision"])
         detector = Detector.from_config(
             det_cfg,
@@ -171,9 +178,10 @@ def draw(differ: list, cfg: dict) -> list:
     return sorted(chosen, key=lambda x: rank(x)[::-1])  # verdicts mixed
 
 
-def build_items(chosen: list, seed: int) -> tuple[list[dict], list[dict]]:
-    """What the person sees, and the key."""
-    rng = random.Random(seed)
+def build_items(chosen: list, side_seed: str) -> tuple[list[dict], list[dict]]:
+    """What the person sees, and the key. ``side_seed`` sets which rule is A: it is random and
+    kept in the key only, since the config's seed is public and would give the sides away."""
+    rng = random.Random(side_seed)
     items, key = [], []
     for n, (r, c, nli, overlap) in enumerate(chosen, 1):
         text = {p.passage_id: p.text for p in r.retrieved}
@@ -233,7 +241,8 @@ fact</b>? Judge only what the passages say, not whether the claim is true.</p>
 <p><b>Both</b>: they serve equally well. <b>Neither</b>: no passage talks about this fact.
 Your choices are kept in this browser. At the end, press <b>Download</b>.</p>
 <div id="items"></div>
-<div id="bar"><span id="count"></span><button id="save">Download</button></div>
+<div id="bar"><span id="count"></span><span id="warn"></span>
+<button id="save">Download</button></div>
 <script id="data" type="application/json">__DATA__</script>
 <script>
 const D=JSON.parse(document.getElementById('data').textContent),K='evidence-links-'+D.digest;
@@ -250,7 +259,9 @@ const two=el('div','two');for(const s of ['A','B']){const d=el('div');
 d.append(el('b','','Passage '+s+'\\n'),it[s]);two.append(d)}box.append(two);
 for(const c of Object.keys(NAMES)){const l=el('label'),r=el('input');r.type='radio';r.name='q'+it.n;
 r.checked=got[it.n]===c;r.onchange=()=>{got[it.n]=c;box.classList.add('done');count();
-try{localStorage.setItem(K,JSON.stringify(got))}catch(e){}};l.append(r,' '+NAMES[c]);box.append(l)}
+try{localStorage.setItem(K,JSON.stringify(got))}catch(e){
+document.getElementById('warn').textContent=' Not saved in this browser: keep the page open.'}};
+l.append(r,' '+NAMES[c]);box.append(l)}
 document.getElementById('items').append(box)}
 count();
 document.getElementById('save').onclick=()=>{const left=D.items.length-Object.keys(got).length;
@@ -279,11 +290,15 @@ def sheet(cfg: dict, run_dir: Path, out_dir: Path) -> dict:
             raise SystemExit(f"{t} exists; somebody may be answering it")
     records = list(read_jsonl(run_dir / "records.jsonl"))
     differ, counts = candidates(records, train_idf(cfg["lang"]), cfg["verdicts"])
-    items, key = build_items(draw(differ, cfg), cfg["seed"])
+    side_seed = secrets.token_hex(16)
+    items, key = build_items(draw(differ, cfg), side_seed)
     if not items:
         raise SystemExit("the two rules never differ: nothing to judge")
     out = {
         "digest": digest(items),
+        "side_seed": side_seed,
+        "planned_items": cfg["items"],
+        "decision": cfg["decision"],
         "run_id": meta["run_id"],
         "git_commit": meta["git"]["commit"],
         "answers_scored": len(records),
@@ -339,6 +354,9 @@ def result(cfg: dict, answers_path: Path, key_path: Path, out: Path) -> dict:
     got = json.loads(answers_path.read_text(encoding="utf-8"))
     if got["digest"] != key["digest"]:
         raise SystemExit("the answers belong to another sheet")
+    if cfg["decision"] != key["decision"]:
+        raise SystemExit("the decision rule changed after the sheet was made")
+    max_p = key["decision"]["max_p"]
     counts = tally(key["items"], got["answers"])
     nli, overlap = counts["all"]["nli_only"], counts["all"]["overlap_only"]
     p = sign_test(nli, overlap)
@@ -347,11 +365,12 @@ def result(cfg: dict, answers_path: Path, key_path: Path, out: Path) -> dict:
         "lang": cfg["lang"],
         "split": "val",
         **{k: key[k] for k in ("run_id", "git_commit", "answers_scored", "claims")},
+        "planned_items": key["planned_items"],
         "judged": len(key["items"]),
         "counts": counts,
         "sign_test_p": p,
-        "max_p": cfg["decision"]["max_p"],
-        "chosen": "overlap" if overlap > nli and p < cfg["decision"]["max_p"] else "nli",
+        "max_p": max_p,
+        "chosen": "overlap" if overlap > nli and p < max_p else "nli",
     }
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
