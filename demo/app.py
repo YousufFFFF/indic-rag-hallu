@@ -330,6 +330,11 @@ def source_note() -> str:
     )
 
 
+def example_note(label: str | None):
+    """The source note belongs to the checked examples; a live check has other thresholds."""
+    return gr.update(visible=bool(label))
+
+
 # System fonts only: opening the demo makes no request to an outside font service, and the page
 # looks the same offline. Devanagari falls back to Nirmala UI (Windows) or Noto (Linux, Android).
 SANS = "system-ui, 'Segoe UI', 'Nirmala UI', 'Noto Sans Devanagari', sans-serif"
@@ -1101,7 +1106,10 @@ with gr.Blocks(title="IndicRAG-Hallu demo") as demo:
                     ),
                     "scores": gr.Button("Scores", elem_id="tab-scores", elem_classes="tabbtn"),
                 }
-            gr.Markdown(source_note(), elem_classes="datanote")
+            # where the checked examples came from: shown only while one of them is open
+            datanote = gr.Markdown(
+                source_note(), elem_classes="datanote", visible=START[0] is not None
+            )
             out_summary = gr.HTML(START[4], elem_classes="rep-part")
             with gr.Column(elem_classes="sec-claims"):
                 gr.HTML(label("Claims"))
@@ -1122,6 +1130,8 @@ with gr.Blocks(title="IndicRAG-Hallu demo") as demo:
     # on top of what was chosen
     stop = [checking]
     btn.click(None, None, None, js=LEAVE_EDIT_IF_VALID_JS)
+    # a live check and New check clear the selection, an example sets it
+    pick.change(example_note, [pick], [datanote], queue=False, show_progress="hidden")
     leave_edit(pick.input(open_example, [pick], [q, a, note, *outputs], cancels=stop))
     for i, chip in enumerate(chips):
         leave_edit(chip.click(partial(choose, i), None, [pick, q, a, note, *outputs], cancels=stop))
