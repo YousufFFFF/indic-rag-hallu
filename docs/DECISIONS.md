@@ -1272,3 +1272,16 @@ answers, "gold text is in the shown passages" is a stand-in for
 - **"Translation errors" in T74 means projection failures:** flagged sentences where no flagged English word could be aligned to the original answer, so B5 marks the whole sentence, and flagged words that did not align, both from B5's own statistics (D-036). They count every answer B5 ran on, not only the compared ones. The quality of the translations themselves is not measured, and the paper must not claim it.
 - **Which of our systems is "ours" in the paper** is fixed in T64 with the freeze, not after seeing this comparison.
 - **Code.** `scripts/compare_systems.py`, `eval/final.py` (`paired_differences`). It reads only finished runs that match the ledger, and prints no number.
+
+## D-081 · Which passage a claim links to: a blind check decides between two rules (2026-12-24, before any claim was judged)
+
+- **Found.** In the demo, "भूटान सरकार ने … 500 मक्खन के दीपक भेंट किए" was rightly CONTRADICTED, but the link went to a passage about statues of Gandhi and not to the one that names 1000 lamps. The link follows the NLI scores (`aggregate.decide`: the most entailing passage, or the most contradicting one), and each passage is scored on its own. On the val pilot 37 of 127 SUPPORTED claims in faithful answers link to a passage that does not contain them (`results/m1/attribution_val_hi.json`).
+- **The other rule.** Link to the passage that shares the most of the claim's words, weighted by IDF (the overlap of D-038, each passage on its own); ties go to the NLI score the current rule reads. Verdicts do not change, only the link.
+- **Why the pilot cannot decide.** Its answers are copied or edited from the gold passage, so word overlap finds that passage by construction. The check uses answers the generators wrote: the T56 Hindi **val** runs.
+- **The check, fixed now** (`configs/annotation/evidence_links.yaml`, `scripts/evidence_links.py`):
+  - The detector of the demo (`m1.yaml`, the val thresholds of ours + C2) scores 240 distinct answers in seeded order.
+  - Of the SUPPORTED and CONTRADICTED claims for which the two rules choose different passages, 40 are judged, at most one per question; CONTRADICTED ones first, up to 15, because they are rarer.
+  - A Hindi speaker sees the claim in its answer and the two passages as A and B in random order, and picks A, B, both or neither. The page shows no rule, verdict, score, generator or gold mark.
+  - **Decision rule.** The overlap rule replaces the current one only if it is the only right link more often than the current rule is, and an exact two-sided sign test on those claims gives p < 0.05. Otherwise the current rule stays.
+- **Limits, stated with the result.** One judge, who saw the demo case above; Hindi only; the claims where the rules agree are not judged, so this compares the rules and does not measure how often links are right. UNSUPPORTED claims are not judged (their link is only the closest passage); they would follow the same rule.
+- **Order.** Decided before the T64 val runs, so every reported run uses one rule.

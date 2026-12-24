@@ -1,0 +1,14 @@
+# Which passage should a claim link to? A blind check on natural Hindi val answers (D-081).
+# Fixed before any claim was judged. Read by scripts/evidence_links.py.
+lang: hi
+detection: m1            # configs/detection/m1.yaml, with ours_c2's val thresholds as the demo
+protocol: m1             # refusals are their own outcome (D-029)
+seed: 81
+answers: 240             # distinct answers scored, in seeded order, over the generators' val runs
+verdicts: [CONTRADICTED, SUPPORTED]   # the verdicts whose link is shown as evidence
+items: 40                # claims judged: those where the two rules choose different passages
+max_contradicted: 15     # rarer, so taken first, up to this many
+decision:
+  # the overlap rule replaces the current one only if it is the only right link more often than
+  # the current rule is, and an exact two-sided sign test on those claims gives p below this
+  max_p: 0.05

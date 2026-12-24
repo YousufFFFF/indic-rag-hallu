@@ -8,6 +8,7 @@ Dated log of what was done, what broke, and what's next. Newest first.
 
 **Done**
 
+- **A blind check will decide which passage a claim links to (D-081).** `scripts/evidence_links.py` finds claims in natural Hindi val answers for which the NLI link and a word-overlap link differ, and writes an offline page for a Hindi speaker to judge. The decision rule is fixed; nothing is judged yet and the detector is unchanged. The demo now shows where the checked examples come from only while one is open: live checks use other thresholds.
 - **Training timings of the C3 aligner (T63, D-053), no model trained yet.** The five candidates need about 4.8 GPU-hours together on a T4, plus scoring. mDeBERTa first ran out of memory at 16 pairs per batch, so it now trains at 8 × 4 (same effective batch), and the trainer tries the longest batch right after the first step; with that, all five fit. Next: the reference and the five candidates.
 
 ---

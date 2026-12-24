@@ -542,3 +542,10 @@ def test_the_scroll_lock_is_outside_gradios_scoped_css():
     app = load_app()
     assert "max-width: 900px" in app.PAGE_SCROLL_CSS and "overflow: auto" in app.PAGE_SCROLL_CSS
     assert "html, body" not in app.CSS
+
+
+def test_source_note_shows_only_with_a_checked_example():
+    """Live checks use other thresholds than the stored examples."""
+    app = load_app()
+    assert app.example_note("1. x")["visible"] is True
+    assert app.example_note(None)["visible"] is False
