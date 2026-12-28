@@ -642,9 +642,9 @@ def main(argv: list[str] | None = None) -> int:
             translator = b5_translator(run, b5_cfg, pilot, ds.lang, args.seed)
 
         idf = offtopic = off_stats = None
-        if args.guard:  # T65, D-038: IDF from TRAIN passages only; the off-topic set
-            train = [x.text for x in ds.passages if split.of_passage(x.passage_id) is Split.TRAIN]
-            idf = IdfTable.from_texts(train)
+        if args.guard or det_cfg.get("link") == "overlap":  # T65, D-081: TRAIN passages only
+            idf = IdfTable.from_train(ds, split)
+        if args.guard:  # D-038: the off-topic set
             offtopic, off_stats = offtopic_records(pilot, seed=args.seed)
             print(
                 "off-topic set:", off_stats, f"| IDF from {idf.n_docs} train passages", flush=True
@@ -657,7 +657,12 @@ def main(argv: list[str] | None = None) -> int:
         )
         scored_c2 = [c2.detect(r) for r in pilot]
         b1 = Detector.from_config(
-            plain_cfg, ds.lang, nli=nli, claim_fn=b1_claims, refusals=protocol.refusals
+            plain_cfg,
+            ds.lang,
+            nli=nli,
+            claim_fn=b1_claims,
+            refusals=protocol.refusals,
+            overlap_idf=idf,
         )
         start_th = Thresholds(**det_cfg["thresholds"])
         systems = {

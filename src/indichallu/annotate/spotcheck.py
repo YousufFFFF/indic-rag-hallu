@@ -12,6 +12,7 @@ from collections.abc import Sequence
 
 from indichallu.data.schema import Record
 from indichallu.eval.refusals import answer_available
+from indichallu.viz import entail_text
 
 
 def _cell(text: str) -> str:
@@ -60,7 +61,7 @@ def spotcheck_markdown(records: Sequence[Record], title: str = "T36 spot-check")
             out += ["| claim | detector | evidence | entail |", "|---|---|---|---:|"]
             for c in r.claims:
                 ev = f"[{rank[c.best_passage_id]}]" if c.best_passage_id in rank else "—"
-                ent = f"{c.scores.entail:.2f}" if c.scores else "—"
+                ent = entail_text(c, rank) or "—"
                 typ = f" ({c.type.value})" if c.type else ""
                 out.append(f"| {_cell(c.text)} | {c.verdict.value}{typ} | {ev} | {ent} |")
             out.append("")

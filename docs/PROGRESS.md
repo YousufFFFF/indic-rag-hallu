@@ -8,7 +8,7 @@ Dated log of what was done, what broke, and what's next. Newest first.
 
 **Done**
 
-- **Claims will link to the passage that shares most of their words (D-081).** In the blind check of 34 Hindi claims, only the word-overlap link was right for 30, only the current link for 1, both for 1 and neither for 2 (`results/m1/evidence_links_hi.json`). All 34 were SUPPORTED claims. The detector still uses the current rule; next: switch it, before the T64 val runs.
+- **Claims will link to the passage that shares most of their words (D-081).** In the blind check of 34 Hindi claims by one judge, only the word-overlap link was right for 30, only the current link for 1, both for 1 and neither for 2 (`results/m1/evidence_links_hi.json`). All 34 were SUPPORTED claims. The detector is switched (`link: overlap` in `m1.yaml`): on the 240 answers of the check, 44 links move and no verdict or score changes. The demo's saved examples keep the old links until T64.
 
 ---
 

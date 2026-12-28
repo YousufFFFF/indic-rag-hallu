@@ -155,6 +155,9 @@ class PassageScores(NLIScores):
     """One cell row of the claim x passage score matrix (deck slide 17, step 02)."""
 
     passage_id: str = Field(min_length=1)
+    # IDF-weighted share of the claim's words found in this passage alone (D-081); the claim
+    # links to the highest. None = not computed: the claim then links by its NLI scores.
+    overlap: Prob | None = None
 
 
 class TypedChecks(_Strict):
@@ -177,7 +180,9 @@ class Claim(Span):
 
     text: str = Field(min_length=1)
     verdict: Verdict
-    best_passage_id: str | None = None
+    best_passage_id: str | None = None  # the link: the passage to open to check the claim
+    # NLI scores of the passage that decided the verdict. With links by word overlap (D-081)
+    # that can be another passage than ``best_passage_id``.
     scores: NLIScores | None = None
     # Claim x passage NLI matrix: empty, or exactly one row per retrieved passage
     # (checked against `retrieved` in Record).

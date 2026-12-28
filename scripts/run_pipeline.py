@@ -24,6 +24,7 @@ from indichallu.annotate.spotcheck import spotcheck_markdown  # noqa: E402
 from indichallu.data.schema import write_jsonl  # noqa: E402
 from indichallu.detection.aggregate import Thresholds  # noqa: E402
 from indichallu.detection.detector import Detector, load_detection_config, load_nli  # noqa: E402
+from indichallu.detection.overlap import IdfTable  # noqa: E402
 from indichallu.eval.protocol import load_protocol  # noqa: E402
 from indichallu.retrieval.embed import REPO_ROOT  # noqa: E402
 from indichallu.runs import start_run  # noqa: E402
@@ -79,12 +80,18 @@ def main(argv: list[str] | None = None) -> int:
         run.meta["thresholds"] = {**asdict(th), "source": source}
         run.meta["protocol"] = protocol.record()
         run._save()
+        idf = None
+        if det_cfg.get("link") == "overlap":  # D-081
+            path = ga.verified_local_path(ga.load_pinned_dataset(), args.lang)
+            ds = ga.load_indicqa(path, args.lang)
+            idf = IdfTable.from_train(ds, ga.split_dataset(ds))
         detector = Detector.from_config(
             det_cfg,
             args.lang,
             nli=load_nli(det_cfg),
             thresholds=th,
             refusals=protocol.refusals,  # m1: refusals are their own class (D-029)
+            overlap_idf=idf,
         )
         detected = [detector.detect(r) for r in records]
         write_jsonl(detected, run.path("detected.jsonl"))

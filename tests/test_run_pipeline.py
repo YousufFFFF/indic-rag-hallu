@@ -48,7 +48,8 @@ def tiny_repo(path: Path) -> Path:
     return path
 
 
-def test_pipeline_writes_detected_records_and_a_spotcheck_sheet(tmp_path, monkeypatch):
+@pytest.mark.parametrize("detection", ["m0", "m1"])
+def test_pipeline_writes_detected_records_and_a_spotcheck_sheet(tmp_path, monkeypatch, detection):
     rp = load("run_pipeline")
     ga = rp.ga
     passages = [
@@ -83,8 +84,13 @@ def test_pipeline_writes_detected_records_and_a_spotcheck_sheet(tmp_path, monkey
     for name, value in {
         "load_pinned_dataset": lambda: SimpleNamespace(repo="r", revision="v"),
         "verified_local_path": lambda d, lang: None,
-        "load_indicqa": lambda path, lang: SimpleNamespace(passages=passages, questions=[q]),
-        "split_dataset": lambda ds: SimpleNamespace(of_passage=lambda pid: Split.VAL),
+        "load_indicqa": lambda path, lang: SimpleNamespace(
+            passages=[*passages, SimpleNamespace(passage_id="train", text="एक और अनुच्छेद।")],
+            questions=[q],
+        ),
+        "split_dataset": lambda ds: SimpleNamespace(
+            of_passage=lambda pid: Split.TRAIN if pid == "train" else Split.VAL
+        ),
         "load_embedder_config": lambda name: SimpleNamespace(model_id="m", revision="r"),
         "Embedder": lambda cfg, cache_dir: None,
         "Retriever": FakeRetriever,
@@ -103,15 +109,17 @@ def test_pipeline_writes_detected_records_and_a_spotcheck_sheet(tmp_path, monkey
         ),
     )
 
-    assert rp.main(["--embedder", "x", "--k", "3", "--sample", "1"]) == 0
+    assert rp.main(["--embedder", "x", "--k", "3", "--sample", "1", "--detection", detection]) == 0
 
     (run_dir,) = (tmp_path / "runs").iterdir()
     (rec,) = read_jsonl(run_dir / "detected.jsonl")
     assert [c.verdict for c in rec.claims] == [Verdict.SUPPORTED, Verdict.UNSUPPORTED]
     assert rec.claims[0].best_passage_id == "hi-p1"
     assert len(rec.claims[0].passage_scores) == 2  # every shown passage scored
+    # m1 links by word overlap (D-081), m0 by NLI
+    assert all((s.overlap is None) == (detection == "m0") for s in rec.claims[0].passage_scores)
     meta = json.loads((run_dir / "meta.json").read_text("utf-8"))
-    assert meta["thresholds"]["source"] == "configs/detection/m0.yaml"
+    assert meta["thresholds"]["source"] == f"configs/detection/{detection}.yaml"
     sheet = (run_dir / "spotcheck.md").read_text("utf-8")
     assert "`hi-q1`" in sheet and ANSWER in sheet and "- [ ] faithful" in sheet
     assert "| SUPPORTED | [1] | 0.90 |" in sheet and "UNSUPPORTED (NUMERICAL)" in sheet

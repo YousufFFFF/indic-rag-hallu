@@ -105,10 +105,23 @@ def _verdict_mark(verdict: Verdict) -> str:
     )
 
 
+def entail_text(c: Claim, rank: dict[str, int]) -> str | None:
+    """The entailment behind the verdict, with its passage when the claim links to another
+    one (D-081): ``0.93`` or ``0.93 from [4]``. ``None`` when the claim has no scores."""
+    if c.scores is None:
+        return None
+    text = f"{c.scores.entail:.2f}"
+    cell = (c.scores.entail, c.scores.neutral, c.scores.contradict)
+    ids = [s.passage_id for s in c.passage_scores if (s.entail, s.neutral, s.contradict) == cell]
+    if not ids or c.best_passage_id in ids or ids[0] not in rank:
+        return text
+    return f"{text} from [{rank[ids[0]]}]"
+
+
 def _claim_title(c: Claim, rank: dict[str, int]) -> str:
     ev = f" · evidence [{rank[c.best_passage_id]}]" if c.best_passage_id in rank else ""
     typ = f" · {c.type.value}" if c.type else ""
-    entail = f" · entail {c.scores.entail:.2f}" if c.scores else ""
+    entail = f" · entail {entail_text(c, rank)}" if c.scores else ""
     return f"{c.verdict.value}{typ}{ev}{entail}"
 
 
@@ -230,7 +243,7 @@ def render_claims(record: Record) -> list[list[str]]:
                 c.verdict.value,
                 c.type.value if c.type else "—",
                 ev,
-                f"{c.scores.entail:.2f}" if c.scores else "—",
+                entail_text(c, rank) or "—",
                 c.typed_checks.numeric or "—",
                 c.typed_checks.temporal or "—",
             ]
@@ -349,7 +362,7 @@ def render_claim_cards(record: Record) -> str:
         if c.best_passage_id in rank:
             facts.append(f"evidence [{rank[c.best_passage_id]}]")
         if c.scores:
-            facts.append(f"entail {c.scores.entail:.2f}")
+            facts.append(f"entail {entail_text(c, rank)}")
         if c.typed_checks.numeric:
             mark = (
                 f"<b style='color:{TYPED_INK}'>mismatch</b>"
@@ -395,7 +408,7 @@ def _score_cell(p: float, colour: str, bold: bool = False) -> str:
 def render_score_matrix(record: Record) -> str:
     """The Scores view: for every claim, its NLI scores against every retrieved passage (the
     claim x passage matrix), next to the passage's retrieval score, with the passage the
-    verdict used marked. Shown only on the page's Scores tab (the page's CSS hides it
+    claim links to marked. Shown only on the page's Scores tab (the page's CSS hides it
     elsewhere); a report that includes it shows it whole."""
     by_id = {p.passage_id: p for p in record.retrieved}
     blocks = []
@@ -431,7 +444,7 @@ def render_score_matrix(record: Record) -> str:
             f'<table style="width:100%;border-collapse:collapse;font-size:0.9em"><thead><tr>'
             f"{head}</tr></thead><tbody>{''.join(body)}</tbody></table>"
             f'<div style="color:{MUTED};font-size:0.8em;margin-top:4px">★ the passage the '
-            "verdict used</div></div>"
+            "claim links to; the verdict reads the highest score of all passages</div></div>"
         )
     if not blocks:
         return (

@@ -15,6 +15,7 @@ from indichallu.data.schema import (
 )
 from indichallu.detection.aggregate import Thresholds, decide
 from indichallu.detection.detector import Detector, load_detection_config
+from indichallu.detection.overlap import IdfTable
 from indichallu.detection.tune import redecide
 from indichallu.detection.typed.fuse import check_claim
 from indichallu.eval.detection import claim_score, response_prediction
@@ -210,8 +211,12 @@ def test_the_m1_config_turns_the_typed_verifiers_on_and_m0_does_not():
     m0, m1 = load_detection_config("m0"), load_detection_config("m1")
     assert "typed" not in m0
     assert m1["typed"] == {"verifiers": ["numeric", "temporal"], "scope": "all"}  # D-033
-    assert {k: v for k, v in m1.items() if k != "typed"} == m0  # same NLI, same thresholds
-    det = Detector.from_config(m1, "hi", nli=EntailAll())
+    assert m1["link"] == "overlap" and "link" not in m0  # D-081; no effect on verdicts
+    # same NLI, same thresholds
+    assert {k: v for k, v in m1.items() if k not in ("typed", "link")} == m0
+    with pytest.raises(ValueError, match="IDF table"):
+        Detector.from_config(m1, "hi", nli=EntailAll())
+    det = Detector.from_config(m1, "hi", nli=EntailAll(), overlap_idf=IdfTable({}, 1))
     assert det.typed == ("numeric", "temporal") and det.typed_scope == "all"
     assert Detector.from_config(m0, "hi", nli=EntailAll()).typed == ()
 

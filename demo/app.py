@@ -38,8 +38,10 @@ import gradio as gr
 from indichallu.data.download import load_pinned_dataset, verified_local_path
 from indichallu.data.loaders.indicqa import load_indicqa
 from indichallu.data.schema import Record
+from indichallu.data.split import split_dataset
 from indichallu.detection.aggregate import Thresholds
 from indichallu.detection.detector import Detector, load_detection_config
+from indichallu.detection.overlap import IdfTable
 from indichallu.eval.protocol import load_protocol
 from indichallu.generation.generate import Generator, load_generator_config
 from indichallu.generation.prompts import build_prompt
@@ -90,19 +92,21 @@ def pipeline():
         [p.passage_id for p in ds.passages],
         [p.text for p in ds.passages],
     )
-    return retriever, make_detector()
+    return retriever, make_detector(IdfTable.from_train(ds, split_dataset(ds)))
 
 
-def make_detector(nli=None) -> Detector:
+def make_detector(idf: IdfTable, nli=None) -> Detector:
     """The M1 detector as evaluated: m1.yaml, val-tuned thresholds and the M1 protocol's
     refusal mode, so an answer that declines to answer is shown as a refusal, not scored as
-    claims (Codex on #40). ``nli`` is for tests; by default the configured model loads."""
+    claims (Codex on #40). ``idf`` weighs the words that link a claim to a passage (D-081).
+    ``nli`` is for tests; by default the configured model loads."""
     return Detector.from_config(
         load_detection_config(DETECTION),
         LANG,
         nli=nli,
         thresholds=thresholds(),
         refusals=load_protocol(PROTOCOL).refusals,
+        overlap_idf=idf,
     )
 
 

@@ -74,6 +74,11 @@ def scored(records):
     return [det.detect(r) for r in records]
 
 
+def split_of(passage_id):
+    """All val, except the one train passage the IDF table is made from (D-081)."""
+    return Split.TRAIN if passage_id == "hi-train" else Split.VAL
+
+
 def test_folds_are_stable_and_keep_a_passage_in_one_fold():
     a, b = rec(1, "x", "y"), rec(2, "x", "y")
     b2 = Record.model_validate({**b.model_dump(), "retrieved": a.model_dump()["retrieved"]})
@@ -152,8 +157,9 @@ def test_unanswerable_questions_are_excluded_but_reported_separately(monkeypatch
     miss = [passages[0].model_copy(update={"is_gold": False})]
     retriever.retrieve.return_value = [passages[:1], miss, miss]
     monkeypatch.setattr(rve.Retriever, "build", Mock(return_value=retriever))
-    data = SimpleNamespace(lang="hi", passages=passages, questions=questions)
-    split = SimpleNamespace(of_passage=lambda _: Split.VAL)
+    train = SimpleNamespace(passage_id="hi-train", text="एक और अनुच्छेद।")
+    data = SimpleNamespace(lang="hi", passages=[*passages, train], questions=questions)
+    split = SimpleNamespace(of_passage=split_of)
     monkeypatch.setattr(rve, "load_indicqa", lambda *_: data)
     monkeypatch.setattr(rve, "verified_local_path", lambda *_: None)
     monkeypatch.setattr(rve, "split_dataset", lambda _: split)
@@ -302,12 +308,11 @@ def fake_main(monkeypatch, tmp_path, events, records):
     retriever.release.side_effect = lambda: events.append("embedder released")
     monkeypatch.setattr(rve.Retriever, "build", Mock(return_value=retriever))
     question = SimpleNamespace(qa_id="a", question="A?", gold_passage_id="hi-p0", answerable=True)
-    data = SimpleNamespace(lang="hi", passages=records[0].retrieved, questions=[question])
+    train = SimpleNamespace(passage_id="hi-train", text="एक और अनुच्छेद।")
+    data = SimpleNamespace(lang="hi", passages=[*records[0].retrieved, train], questions=[question])
     monkeypatch.setattr(rve, "load_indicqa", lambda *_: data)
     monkeypatch.setattr(rve, "verified_local_path", lambda *_: None)
-    monkeypatch.setattr(
-        rve, "split_dataset", lambda _: SimpleNamespace(of_passage=lambda _: Split.VAL)
-    )
+    monkeypatch.setattr(rve, "split_dataset", lambda _: SimpleNamespace(of_passage=split_of))
     monkeypatch.setattr(rve, "build_pilot", lambda *_args, **_kwargs: (records, {}))
     monkeypatch.setattr(rve, "load_nli", lambda _: events.append("nli loaded") or EntailAll())
     monkeypatch.setattr(rve, "start_run", partial(rve.start_run, results_root=tmp_path / "runs"))

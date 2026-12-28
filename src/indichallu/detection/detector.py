@@ -8,6 +8,9 @@
   entailment with a token-level span (:mod:`detection.typed.fuse`).
 * With an IDF table (``overlap_idf``; T65, D-038) each claim also gets its evidence
   overlap (:mod:`detection.overlap`); below ``thresholds.overlap`` it cannot be SUPPORTED.
+* With ``link="overlap"`` (m1.yaml, D-081) a claim links to the passage that shares the most
+  of its words, which needs the IDF table; ``"nli"`` links to the passage that decided the
+  verdict. Verdicts and scores are the same either way.
 * Baseline **B1** = the same NLI model and thresholds, but sentence-level claims with no
   decomposition: :func:`b1_claims`. Comparing them isolates what decomposition adds.
 
@@ -35,6 +38,7 @@ from indichallu.text.sentseg import Segment, sentences
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DETECTION_CONFIGS = REPO_ROOT / "configs" / "detection"
 TYPED_SCOPES = ("window", "passage", "all")
+LINKS = ("nli", "overlap")
 
 ClaimFn = Callable[[str, str], list[Segment]]
 
@@ -102,6 +106,7 @@ class Detector:
         typed_scope: str = "window",
         ner: NERModel | None = None,
         overlap_idf: IdfTable | None = None,
+        link: str = "nli",
     ):
         if refusals not in ("claims", "separate"):
             raise ValueError(f"refusals must be 'claims' or 'separate', got {refusals!r}")
@@ -116,7 +121,12 @@ class Detector:
         self.ner = ner
         if thresholds.overlap > 0 and overlap_idf is None:
             raise ValueError("an overlap threshold needs an IDF table (overlap_idf; T65)")
+        if link not in LINKS:
+            raise ValueError(f"link must be one of {LINKS}, got {link!r}")
+        if link == "overlap" and overlap_idf is None:
+            raise ValueError("link: overlap needs an IDF table (overlap_idf; D-081)")
         self.overlap_idf = overlap_idf  # evidence-overlap guard (T65, D-038)
+        self.link = link
 
     @classmethod
     def from_config(
@@ -146,6 +156,7 @@ class Detector:
             (cfg.get("typed") or {}).get("scope", "window"),
             ner,
             overlap_idf,
+            cfg.get("link", "nli"),
         )
 
     def _typed_evidence(
@@ -200,6 +211,15 @@ class Detector:
             if self.overlap_idf is not None:  # against every retrieved passage (D-038)
                 evidence = [p.text for p in record.retrieved]
                 overlap = evidence_overlap(s.text, evidence, self.overlap_idf).score
+            if self.link == "overlap":  # against each passage on its own (D-081)
+                row = [
+                    x.model_copy(
+                        update={
+                            "overlap": evidence_overlap(s.text, [p.text], self.overlap_idf).score
+                        }
+                    )
+                    for x, p in zip(row, record.retrieved, strict=True)
+                ]
             claims.append(
                 decide(s.text, s.start, s.end, row, self.thresholds, checks, spans, overlap)
             )

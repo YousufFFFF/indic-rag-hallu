@@ -2,12 +2,14 @@
 
 For each claim, over its scores against every retrieved passage:
 
-* **SUPPORTED** if the highest entailment >= ``entail`` threshold; the evidence is that
-  passage;
-* else **CONTRADICTED** if the highest contradiction >= ``contradict`` threshold; the
-  evidence is the contradicting passage;
-* else **UNSUPPORTED**; ``best_passage_id`` points at the closest (most entailing)
-  passage, for reference.
+* **SUPPORTED** if the highest entailment >= ``entail`` threshold;
+* else **CONTRADICTED** if the highest contradiction >= ``contradict`` threshold;
+* else **UNSUPPORTED**.
+
+``best_passage_id``, the passage a claim links to, never affects the verdict (:func:`link`,
+D-081): it is the passage that shares the most of the claim's words when the scores carry
+word overlaps (``link: overlap``, m1.yaml), else the passage that decided the verdict
+(``link: nli``, m0.yaml). For an UNSUPPORTED claim it is only the closest passage.
 
 Thresholds come from config (tuned on VAL only, never test). With the typed verifiers
 (C2, T48) a typed mismatch overrides entailment and names the error type; otherwise the
@@ -81,6 +83,18 @@ def guess_type(text: str) -> SpanType | None:
     return None
 
 
+def link(scores: Sequence[PassageScores], deciding: PassageScores, verdict: Verdict) -> str:
+    """The passage a claim links to (D-081): the highest word overlap, ties to the NLI score
+    the verdict reads, then to the first passage. Without overlaps, the deciding passage."""
+    known = [s.overlap is not None for s in scores]
+    if not any(known):
+        return deciding.passage_id
+    if not all(known):
+        raise ValueError("word overlap is needed for every passage or for none (D-081)")
+    field = "contradict" if verdict is Verdict.CONTRADICTED else "entail"
+    return max(scores, key=lambda s: (s.overlap, getattr(s, field))).passage_id
+
+
 def decide(
     text: str,
     start: int,
@@ -103,6 +117,9 @@ def decide(
     ``th.overlap`` is UNSUPPORTED instead of SUPPORTED; its span stays the whole claim.
     The typed results and the overlap do not depend on the thresholds, so
     :func:`tune.redecide` passes them back in unchanged.
+
+    ``scores`` of the claim are those of the passage that decided the verdict, whatever
+    passage the claim links to (:func:`link`): AUROC reads them.
     """
     if not scores:
         raise ValueError("a claim needs scores against at least one passage")
@@ -131,7 +148,7 @@ def decide(
         start=start,
         end=end,
         verdict=verdict,
-        best_passage_id=best.passage_id,
+        best_passage_id=link(scores, best, verdict),
         scores=NLIScores(entail=best.entail, neutral=best.neutral, contradict=best.contradict),
         passage_scores=list(scores),
         typed_checks=typed_checks or TypedChecks(),

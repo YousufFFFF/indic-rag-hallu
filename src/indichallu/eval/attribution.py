@@ -2,10 +2,12 @@
 points back at the passage that supports it, CLAUDE.md §1.)
 
 On a pilot set (:mod:`data.synth.pilot`) a faithful answer is a sentence copied verbatim from
-the gold passage, so the right passage is known. ``best_passage_id`` is the passage with the
-highest NLI entailment (:func:`detection.aggregate.decide`); this module counts how often that
-is a passage that does not contain the claim word for word. Such a passage could still
-state the same fact in other words; that is not measured. It only reads stored scores.
+the gold passage, so the right passage is known. ``best_passage_id`` is the passage the
+claim links to (:func:`detection.aggregate.link`); this module counts how often that is a
+passage that does not contain the claim word for word. Such a passage could still state the
+same fact in other words; that is not measured. With links by word overlap (D-081) the gold
+passage wins by construction, so the counts say something only about links by NLI. It only
+reads stored scores.
 """
 
 from __future__ import annotations
