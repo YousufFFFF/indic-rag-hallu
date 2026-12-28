@@ -1296,6 +1296,6 @@ answers, "gold text is in the shown passages" is a stand-in for
 
   - The sign test gives p = 3.0e-8, far below the limit of 0.05.
   - The judge reported being unsure about three claims. Two of them are the "neither" ones, which the test does not count; the third is one of the 30. Without it the count is 29 to 1 and the outcome is the same.
-  - **The judge** was a Hindi-speaking teammate and not, as the limits above say, the maintainer who found the demo case.
+  - **The judge** was a Hindi-speaking teammate. The limits above say the judge saw the demo case; they were written when the maintainer, who found that case, was going to judge.
   - **What it does not show.** No CONTRADICTED claim was judged, so for that verdict the switch rests on the demo case alone. A person may also look for shared words, as the rule does; the page asked which passage says the same thing. The 30 of 34 is over claims where the rules differ, not a rate of right links.
   - **Next.** The detector is switched in its own change, before the T64 val runs. Verdicts, thresholds and scores must stay the same; only the link changes.
