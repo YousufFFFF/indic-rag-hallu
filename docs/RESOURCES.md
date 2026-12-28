@@ -72,7 +72,7 @@ Every model and dataset this project plans to use. **Checked against the Hugging
 | `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` | `b5113eb38ab6` | MIT | no | 279M; ~1.1 GB | yes (CPU ok) | **yes — aligner + B1** | Trained on XNLI + multilingual-NLI-26lang, which includes **hi, bn, mr, ta** but **not** te, kn, ml, gu, pa. Its card says the XNLI part is the **validation** set, and the 26-language set includes machine-translated MNLI, so IndicXNLI dev and train are not held out for it (D-053). |
 | `joeddav/xlm-roberta-large-xnli` | `b227ee8435ce` | MIT | no | 561M | yes | M1 | Second off-the-shelf NLI baseline. |
 | `ai4bharat/IndicBERTv2-MLM-only-XNLI` | `feea7aac7e12` | ⚠ none declared; card is empty | no | ~278M | yes | M1 | Possibly already IndicXNLI-tuned. Licence must be clarified before use. |
-| `google/muril-base-cased` | `afd9f36c7923` | Apache-2.0 | no | ~237M; 0.95 GB | yes | M1 (C3) | Aligner fine-tuning candidate. |
+| `google/muril-base-cased` | `afd9f36c7923` | Apache-2.0 | no | ~237M; 0.95 GB | yes | M1 (C3) | Aligner fine-tuning candidate, **selected for C3** (D-053, 28 Dec). |
 | `google/muril-large-cased` | `ace319f0d175` | ⚠ none declared on HF | no | repo 6.08 GB | yes | M1 (C3) | Check licence (base model is Apache-2.0). |
 | `ai4bharat/IndicBERTv2-MLM-only` | `8598f13fe524` | MIT | no | ~278M; 1.12 GB | yes | M1 (C3) | Aligner candidate. |
 | `jhu-clsp/mmBERT-base` | `c5955035435e` | MIT | no | ~307M; repo 3.71 GB | yes | M1 (C3) | Aligner candidate; backbone of LettuceDetect v2. |

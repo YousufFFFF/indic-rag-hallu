@@ -890,6 +890,23 @@ Short ADR-style records of every non-obvious choice. Newest last. Each entry: co
     - **All five fit** (commit 0e27285, 100 steps each). Peak memory on the longest batch, and full training time: xlm-roberta-large 12.96 GiB, 1.64 h; mDeBERTa 9.48 GiB, 1.11 h; mmBERT 9.64 GiB, 1.06 h; IndicBERTv2 7.41 GiB, 0.49 h; MuRIL 6.81 GiB, 0.45 h. Together about 4.8 h plus scoring, which fits in two sessions, so no candidate is dropped.
   - **`select`** applies the rule above to finished candidate runs. It refuses runs that differ in recipe, normalisation, seed or pair files, or that were scored on different languages; only a candidate's model, learning rate and batch split may differ. It records each run's commit, flags whether they all match, and records the unrounded margin of the winner over the runner-up next to the rounded tie rule. The reference run is shown next to the candidates, never ranked.
   - **Reruns are not bit-exact.** The seed fixes the head's initial weights and the batches, but float16 and GPU attention kernels are not deterministic, so a rerun gives slightly different weights and scores.
+- **Outcome (2026-12-28): `google/muril-base-cased` is selected** (`results/m1/aligner_selection.json`). Kaggle T4, two sessions, all runs complete, no non-finite loss. The two commits (d6938b5, 826007e) have the same training code, config and pair files.
+
+  | Model | Selection metric | IndicXNLI dev, AUROC of P(entail) | Training |
+  |---|---|---|---|
+  | **MuRIL** | **0.8177** | 0.907 | 0.48 h |
+  | IndicBERTv2 | 0.8171 | 0.910 | 0.52 h |
+  | xlm-roberta-large | 0.8092 | 0.934 | 1.68 h |
+  | mDeBERTa, trained further | 0.7834 | 0.981 * | 1.14 h |
+  | mmBERT | 0.7612 | 0.902 | 1.12 h |
+  | Reference: the current aligner, not fine-tuned | 0.6607 | 0.977 * | none |
+
+  \* not held out: see the contamination note above.
+  - **Our training pairs help.** The same mDeBERTa model goes from 0.661 to 0.783, and every candidate is ahead of the reference in every language.
+  - **MuRIL and IndicBERTv2 are practically level.** They differ by 0.0006, with one training run each and no interval. The rule picks MuRIL, which is also the smaller model; this is no evidence that it is the better backbone. IndicBERTv2 is ahead in hi, kn, ml and pa.
+  - **MuRIL per language:** from 0.810 (ml, pa, mr) to 0.834 (bn).
+  - **The fine-tuned backbones are weaker than the reference on IndicXNLI dev,** which the reference has partly seen in training. That set plays no part in the selection.
+  - **What this does not show.** These are sentence pairs from translated RAGTruth val, not answers. Whether the detector gets better is measured in T64 on val and in T71 on the human-labelled answers.
   - **Checked on CPU before any GPU time** (configs and tokenizers only, no weights; 20,000 sampled train pairs plus all val pairs, 31,494 in all). All five candidates load with the pinned transformers 5.23 and run a forward pass. mDeBERTa's head is kept with labels in our order. The longest pair reached 512 tokens with every tokenizer, but few did: 0.01–0.04% for MuRIL, IndicBERTv2 and XLM-R, 0.10% for mDeBERTa and 0.51% for mmBERT. Mean lengths were 72 (IndicBERTv2), 74 (MuRIL), 95 (XLM-R), 119 (mDeBERTa) and 156 tokens (mmBERT), so mmBERT will be the slowest base model per step. Unknown-token share was at most 0.01%. Normalising those pairs took 52 s on the laptop CPU.
 
 ## D-054 · C4 retrieval conditions: what the generator is shown (2026-12-16, T62/T72, before any generation)

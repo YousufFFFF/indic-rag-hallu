@@ -1,0 +1,440 @@
+{
+ "task": "T63 C3 aligner selection (D-053)",
+ "data": {
+  "train": {
+   "pairs": 124651,
+   "sha256": "1461e3e6438e55b60e09436b9628ca2a7ac21dc76c8f5d6025e03a2c70c2b72f"
+  },
+  "val": {
+   "pairs": 29354,
+   "sha256": "720b0cc6612e9cbfac6f88bd4a7bd595190e678dbfed0d0e50a80cd188a7e8f5"
+  },
+  "xnli_dev": {
+   "pairs": 22406,
+   "sha256": "d7eeef7c190e3c3342e004f99f782accda8a79cbb7671ecc05976b0bcd1ca5b6"
+  }
+ },
+ "commits": [
+  "826007e8a4682bf350b558a9e902528a450c48cb",
+  "d6938b5761bc4d483c8c496d8114ad76aff9997e"
+ ],
+ "same_commit": false,
+ "rule": "highest macro AUROC(P(entailment)) on translated-RAGTruth val; equal at 3 decimals -> fewer parameters (D-053)",
+ "langs": [
+  "bn",
+  "gu",
+  "hi",
+  "kn",
+  "ml",
+  "mr",
+  "pa",
+  "ta",
+  "te"
+ ],
+ "ranking": [
+  {
+   "name": "muril-base",
+   "value": 0.8177259157004415,
+   "rounded": 0.818,
+   "n_params": 237558531
+  },
+  {
+   "name": "indicbertv2",
+   "value": 0.8171091145833055,
+   "rounded": 0.817,
+   "n_params": 278043651
+  },
+  {
+   "name": "xlmr-large",
+   "value": 0.8092344610205736,
+   "rounded": 0.809,
+   "n_params": 559893507
+  },
+  {
+   "name": "mdeberta-nli",
+   "value": 0.7834134125341455,
+   "rounded": 0.783,
+   "n_params": 278811651
+  },
+  {
+   "name": "mmbert-base",
+   "value": 0.7612070668357619,
+   "rounded": 0.761,
+   "n_params": 307532547
+  }
+ ],
+ "selected": "muril-base",
+ "margin_over_runner_up": 0.0006168011171360233,
+ "candidates": {
+  "muril-base": {
+   "run_id": "20261224-071918-t63-aligner-muril-base-47ea9a8b",
+   "commit": "d6938b5761bc4d483c8c496d8114ad76aff9997e",
+   "selection": {
+    "metric": "macro over languages of AUROC(P(entailment)) on ragtruth val",
+    "langs": [
+     "bn",
+     "gu",
+     "hi",
+     "kn",
+     "ml",
+     "mr",
+     "pa",
+     "ta",
+     "te"
+    ],
+    "per_lang": {
+     "bn": 0.8337507375388009,
+     "gu": 0.8131046594889129,
+     "hi": 0.8236025059857035,
+     "kn": 0.8140159767610747,
+     "ml": 0.8095399547718297,
+     "mr": 0.8101317741392906,
+     "pa": 0.8096029193421608,
+     "ta": 0.8183698771348173,
+     "te": 0.8274148361413836
+    },
+    "value": 0.8177259157004415
+   },
+   "val_pooled": {
+    "n": 29354,
+    "labels": {
+     "entailment": 22802,
+     "neutral": 4262,
+     "contradiction": 2290
+    },
+    "auroc_entail": 0.9349845564925383,
+    "auroc_contradict": 0.9619531319582759,
+    "macro_f1": 0.8462704523495468,
+    "accuracy": 0.897799277781563
+   },
+   "xnli_dev_pooled": {
+    "n": 22406,
+    "labels": {
+     "entailment": 7470,
+     "neutral": 7468,
+     "contradiction": 7468
+    },
+    "auroc_entail": 0.9073297654105082,
+    "auroc_contradict": 0.8961607683836271,
+    "macro_f1": 0.7268959924288992,
+    "accuracy": 0.7259662590377577
+   },
+   "model_id": "google/muril-base-cased",
+   "n_params": 237558531,
+   "train_seconds": 1741.4,
+   "checkpoint_files": {
+    "config.json": "ed34f920c904faf7f6012286b2572cff38646c0a079cc74dbfc45ecd2d392703",
+    "model.safetensors": "89f92b8ac60e4ad59061d45e0d511f27f7a5cdf2e606f0d0b88bd2098ee76805",
+    "tokenizer.json": "7119e8f82dde129265b9f84d0371218818a0c843504fd62b5cc072836aac6957",
+    "tokenizer_config.json": "b76c620d0bbc6bc3ef9a15244aab0a04a535fbbad1e52c4ea9b4618aff79a314"
+   }
+  },
+  "indicbertv2": {
+   "run_id": "20261224-075452-t63-aligner-indicbertv2-83e9aaa7",
+   "commit": "d6938b5761bc4d483c8c496d8114ad76aff9997e",
+   "selection": {
+    "metric": "macro over languages of AUROC(P(entailment)) on ragtruth val",
+    "langs": [
+     "bn",
+     "gu",
+     "hi",
+     "kn",
+     "ml",
+     "mr",
+     "pa",
+     "ta",
+     "te"
+    ],
+    "per_lang": {
+     "bn": 0.8225658012878069,
+     "gu": 0.8056834210022057,
+     "hi": 0.8265711840508241,
+     "kn": 0.8220004529091605,
+     "ml": 0.8225358056348373,
+     "mr": 0.8024532214213629,
+     "pa": 0.833873178733762,
+     "ta": 0.8052997799013735,
+     "te": 0.8129991863084176
+    },
+    "value": 0.8171091145833055
+   },
+   "val_pooled": {
+    "n": 29354,
+    "labels": {
+     "entailment": 22802,
+     "neutral": 4262,
+     "contradiction": 2290
+    },
+    "auroc_entail": 0.9336796121069431,
+    "auroc_contradict": 0.9680836755057073,
+    "macro_f1": 0.8422405866551443,
+    "accuracy": 0.8973904748926892
+   },
+   "xnli_dev_pooled": {
+    "n": 22406,
+    "labels": {
+     "entailment": 7470,
+     "neutral": 7468,
+     "contradiction": 7468
+    },
+    "auroc_entail": 0.9099946249916646,
+    "auroc_contradict": 0.8966033538518754,
+    "macro_f1": 0.7324881727950991,
+    "accuracy": 0.732036061769169
+   },
+   "model_id": "ai4bharat/IndicBERTv2-MLM-only",
+   "n_params": 278043651,
+   "train_seconds": 1885.5,
+   "checkpoint_files": {
+    "config.json": "5982744cfb9bc0a6f0a09a2767f1c0af10a85c38cb22eefae7737ba037a8e7d6",
+    "model.safetensors": "913f12704513d95505126ae26836be4ff478a11efd3aad8edca6154e8297064e",
+    "tokenizer.json": "82a90bb319cae8359e9ef546d29f50fc16ee84bbb5e8d91bbc314a765bc4bfac",
+    "tokenizer_config.json": "3a446e47bdc81b4054b32b01054d20e867212e21905e2b41e42e0eb57240d05d"
+   }
+  },
+  "mmbert-base": {
+   "run_id": "20261228-104543-t63-aligner-mmbert-base-4ea3a27e",
+   "commit": "826007e8a4682bf350b558a9e902528a450c48cb",
+   "selection": {
+    "metric": "macro over languages of AUROC(P(entailment)) on ragtruth val",
+    "langs": [
+     "bn",
+     "gu",
+     "hi",
+     "kn",
+     "ml",
+     "mr",
+     "pa",
+     "ta",
+     "te"
+    ],
+    "per_lang": {
+     "bn": 0.7578571932479926,
+     "gu": 0.7715991753218967,
+     "hi": 0.786051687037542,
+     "kn": 0.7426999632987404,
+     "ml": 0.753520967960158,
+     "mr": 0.766557934849145,
+     "pa": 0.7653219896182604,
+     "ta": 0.7585514585016577,
+     "te": 0.7487032316864641
+    },
+    "value": 0.7612070668357619
+   },
+   "val_pooled": {
+    "n": 29354,
+    "labels": {
+     "entailment": 22802,
+     "neutral": 4262,
+     "contradiction": 2290
+    },
+    "auroc_entail": 0.9166583131805481,
+    "auroc_contradict": 0.9651371260360369,
+    "macro_f1": 0.8448716196984144,
+    "accuracy": 0.9023301764665803
+   },
+   "xnli_dev_pooled": {
+    "n": 22406,
+    "labels": {
+     "entailment": 7470,
+     "neutral": 7468,
+     "contradiction": 7468
+    },
+    "auroc_entail": 0.9022728030493694,
+    "auroc_contradict": 0.8987460928488349,
+    "macro_f1": 0.7251405010920863,
+    "accuracy": 0.7243595465500312
+   },
+   "model_id": "jhu-clsp/mmBERT-base",
+   "n_params": 307532547,
+   "train_seconds": 4043.2,
+   "checkpoint_files": {
+    "config.json": "3f386e5e42aa1efd55acd59e10500ed9f594cd99893bc5a15f97adb41dc894af",
+    "model.safetensors": "fac5d6ad407bae40adeb85a0436c574b5abb30a8760dc4a9970f335b0c17f0a5",
+    "tokenizer.json": "03b9f7897ad121da6275fc1bf573ccf412d9cd59bf73ec510538ed4565ecde76",
+    "tokenizer_config.json": "14b147f2a4f939d9b12ab36e9633917040dd948fa78ce283b03402e4cf2c9cba"
+   }
+  },
+  "mdeberta-nli": {
+   "run_id": "20261228-121003-t63-aligner-mdeberta-nli-ae96b452",
+   "commit": "826007e8a4682bf350b558a9e902528a450c48cb",
+   "selection": {
+    "metric": "macro over languages of AUROC(P(entailment)) on ragtruth val",
+    "langs": [
+     "bn",
+     "gu",
+     "hi",
+     "kn",
+     "ml",
+     "mr",
+     "pa",
+     "ta",
+     "te"
+    ],
+    "per_lang": {
+     "bn": 0.7894446974166902,
+     "gu": 0.7965217717036288,
+     "hi": 0.7992462126624149,
+     "kn": 0.7712020052943518,
+     "ml": 0.785224981154929,
+     "mr": 0.7657776025323576,
+     "pa": 0.770820438432942,
+     "ta": 0.7866009737274676,
+     "te": 0.7858820298825285
+    },
+    "value": 0.7834134125341455
+   },
+   "val_pooled": {
+    "n": 29354,
+    "labels": {
+     "entailment": 22802,
+     "neutral": 4262,
+     "contradiction": 2290
+    },
+    "auroc_entail": 0.9236865200651271,
+    "auroc_contradict": 0.9662979116620865,
+    "macro_f1": 0.8429306966398623,
+    "accuracy": 0.9012741023369899
+   },
+   "xnli_dev_pooled": {
+    "n": 22406,
+    "labels": {
+     "entailment": 7470,
+     "neutral": 7468,
+     "contradiction": 7468
+    },
+    "auroc_entail": 0.9810600731797035,
+    "auroc_contradict": 0.988301279281627,
+    "macro_f1": 0.9128508843420685,
+    "accuracy": 0.9128358475408372
+   },
+   "model_id": "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7",
+   "n_params": 278811651,
+   "train_seconds": 4108.8,
+   "checkpoint_files": {
+    "config.json": "c6ba1d666a09847e995e24f26bade370e2fa5382286b8ddcc4d634f9b855f550",
+    "model.safetensors": "fbeb9910be68a83a23c48643585e620b6eed52f472e4865d93a066c4004de86f",
+    "tokenizer.json": "6b53c4210018d635a0f3e7e6bcdbe9b429bfd17ed222dbda57849f8d7fd4e9eb",
+    "tokenizer_config.json": "b02fae068823e57bbd4ad99e8752680b75246b18a50275f981f7008db70bc20b"
+   }
+  },
+  "xlmr-large": {
+   "run_id": "20261228-133103-t63-aligner-xlmr-large-8ea4536d",
+   "commit": "826007e8a4682bf350b558a9e902528a450c48cb",
+   "selection": {
+    "metric": "macro over languages of AUROC(P(entailment)) on ragtruth val",
+    "langs": [
+     "bn",
+     "gu",
+     "hi",
+     "kn",
+     "ml",
+     "mr",
+     "pa",
+     "ta",
+     "te"
+    ],
+    "per_lang": {
+     "bn": 0.8119620776788693,
+     "gu": 0.8016889764857245,
+     "hi": 0.8229516193511051,
+     "kn": 0.7985694317551792,
+     "ml": 0.8049607635958329,
+     "mr": 0.7995959091836565,
+     "pa": 0.8395548458877451,
+     "ta": 0.795549445574346,
+     "te": 0.808277079672704
+    },
+    "value": 0.8092344610205736
+   },
+   "val_pooled": {
+    "n": 29354,
+    "labels": {
+     "entailment": 22802,
+     "neutral": 4262,
+     "contradiction": 2290
+    },
+    "auroc_entail": 0.9332201302094293,
+    "auroc_contradict": 0.9674256041316265,
+    "macro_f1": 0.8544158813648273,
+    "accuracy": 0.9079512161885944
+   },
+   "xnli_dev_pooled": {
+    "n": 22406,
+    "labels": {
+     "entailment": 7470,
+     "neutral": 7468,
+     "contradiction": 7468
+    },
+    "auroc_entail": 0.9340293552356185,
+    "auroc_contradict": 0.9393800212454649,
+    "macro_f1": 0.7885465230474594,
+    "accuracy": 0.7882709988395965
+   },
+   "model_id": "FacebookAI/xlm-roberta-large",
+   "n_params": 559893507,
+   "train_seconds": 6031.4,
+   "checkpoint_files": {
+    "config.json": "a9d4ef6d44c43c2f5e799d146dc5dbccc798cf577dc365631b7466c100ca0dc6",
+    "model.safetensors": "85ed13c90ce70382d0ad93cb9b2f4a29dac547058ddf2bbab89fcc49d9e3fb90",
+    "tokenizer.json": "1f4ef9ec801c4460b6c97d0d7a1e29d580cb00aafa54539d3fc8e0668d30d119",
+    "tokenizer_config.json": "5d84c938d902dbd684af806ccc920e4c99812d897b0f271eebf856361a4337f6"
+   }
+  }
+ },
+ "reference": {
+  "run_id": "20261224-083236-t63-aligner-reference-9247a546",
+  "commit": "d6938b5761bc4d483c8c496d8114ad76aff9997e",
+  "selection": {
+   "metric": "macro over languages of AUROC(P(entailment)) on ragtruth val",
+   "langs": [
+    "bn",
+    "gu",
+    "hi",
+    "kn",
+    "ml",
+    "mr",
+    "pa",
+    "ta",
+    "te"
+   ],
+   "per_lang": {
+    "bn": 0.6541840896847182,
+    "gu": 0.6709226050261566,
+    "hi": 0.7006008073303401,
+    "kn": 0.6793777965188464,
+    "ml": 0.6677823378196415,
+    "mr": 0.590102187687845,
+    "pa": 0.6323216136884036,
+    "ta": 0.6692687292786895,
+    "te": 0.6821565690854479
+   },
+   "value": 0.6607463040133432
+  },
+  "val_pooled": {
+   "n": 29354,
+   "labels": {
+    "entailment": 22802,
+    "neutral": 4262,
+    "contradiction": 2290
+   },
+   "auroc_entail": 0.7962455049141525,
+   "auroc_contradict": 0.9315086381044704,
+   "macro_f1": 0.4956632064015755,
+   "accuracy": 0.5818968454043741
+  },
+  "xnli_dev_pooled": {
+   "n": 22406,
+   "labels": {
+    "entailment": 7470,
+    "neutral": 7468,
+    "contradiction": 7468
+   },
+   "auroc_entail": 0.9766308538922697,
+   "auroc_contradict": 0.9839598747129986,
+   "macro_f1": 0.896712640336713,
+   "accuracy": 0.8963670445416406
+  },
+  "model_id": "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7"
+ }
+}

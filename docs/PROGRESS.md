@@ -8,6 +8,7 @@ Dated log of what was done, what broke, and what's next. Newest first.
 
 **Done**
 
+- **The C3 aligner is trained: MuRIL is selected (T63, D-053).** Macro AUROC of P(entailment) on translated-RAGTruth val: 0.818, against 0.661 for the current aligner without fine-tuning. IndicBERTv2 is practically level (0.817). The five candidates trained in two Kaggle sessions (24 and 28 Dec). These are scores on sentence pairs; the detector is measured with it in T64. Next: the two C5 arms (T73) and the aligner as "ours + C3".
 - **Claims will link to the passage that shares most of their words (D-081).** In the blind check of 34 Hindi claims by one judge, only the word-overlap link was right for 30, only the current link for 1, both for 1 and neither for 2 (`results/m1/evidence_links_hi.json`). All 34 were SUPPORTED claims. The detector is switched (`link: overlap` in `m1.yaml`): on the 240 answers of the check, 44 links move and no verdict or score changes. The demo's saved examples keep the old links until T64.
 
 ---
