@@ -2,12 +2,13 @@
 points back at the passage that supports it, CLAUDE.md §1.)
 
 On a pilot set (:mod:`data.synth.pilot`) a faithful answer is a sentence copied verbatim from
-the gold passage, so the right passage is known. ``best_passage_id`` is the passage the
-claim links to (:func:`detection.aggregate.link`); this module counts how often that is a
-passage that does not contain the claim word for word. Such a passage could still state the
-same fact in other words; that is not measured. With links by word overlap (D-081) the gold
-passage wins by construction, so the counts say something only about links by NLI. It only
-reads stored scores.
+the gold passage, so the right passage is known. This module counts how often the verdict rests
+on a passage that does not contain the claim word for word. Such a passage could still state
+the same fact in other words; that is not measured. It only reads stored scores.
+
+It looks at the passage that **decided** the verdict (the highest entailment), not at the link
+the reader sees (``best_passage_id``): the link follows word overlap (D-081), which finds the
+gold passage of a copied sentence by construction and would hide support from elsewhere.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ def _squash(text: str) -> str:
 def attribution(records: Sequence[Record], threshold_of: Callable[[Record], float]) -> dict:
     """Counts over the SUPPORTED claims of faithful records.
 
-    ``at_gold``: the best passage is the gold one. ``elsewhere_verbatim``: another passage that
+    ``at_gold``: the deciding passage is the gold one. ``elsewhere_verbatim``: another passage that
     also holds the claim word for word. ``elsewhere_without_claim``: another passage that does
     not. For those: ``without_claim_longer_than_gold`` and ``without_claim_gold_below``, where
     the gold passage's own entailment is under the record's entail threshold
@@ -53,13 +54,14 @@ def attribution(records: Sequence[Record], threshold_of: Callable[[Record], floa
             if c.verdict is not Verdict.SUPPORTED:
                 continue
             out["supported"] += 1
-            if c.best_passage_id == gold[0].passage_id:
+            best_id = max(c.passage_scores, key=lambda s: s.entail).passage_id
+            if best_id == gold[0].passage_id:
                 out["at_gold"] += 1
-            elif _squash(c.text) in text[c.best_passage_id]:
+            elif _squash(c.text) in text[best_id]:
                 out["elsewhere_verbatim"] += 1
             else:
                 out["elsewhere_without_claim"] += 1
-                best = text[c.best_passage_id]
+                best = text[best_id]
                 out["without_claim_longer_than_gold"] += len(best) > len(text[gold[0].passage_id])
                 entail = {s.passage_id: s.entail for s in c.passage_scores}[gold[0].passage_id]
                 out["without_claim_gold_below"] += entail < threshold_of(r)

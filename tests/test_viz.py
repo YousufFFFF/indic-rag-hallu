@@ -112,7 +112,7 @@ def test_legend_shows_all_verdict_marks():
 
 def test_claims_table_and_passages_are_escaped():
     rows = render_claims(rec())
-    assert rows[0] == [C1, "SUPPORTED", "—", "[1]", "0.79", "—", "—"]
+    assert rows[0] == [C1, "SUPPORTED", "—", "[1]", "entail 0.79", "—", "—"]
     assert rows[1] == [C2, "UNSUPPORTED", "NUMERICAL", "[2]", "—", "—", "—"]
     html = render_passages(rec())
     assert "&lt;b&gt;योजना&lt;/b&gt;" in html and "gold" in html

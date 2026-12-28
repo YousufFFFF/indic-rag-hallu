@@ -122,7 +122,7 @@ def test_pipeline_writes_detected_records_and_a_spotcheck_sheet(tmp_path, monkey
     assert meta["thresholds"]["source"] == f"configs/detection/{detection}.yaml"
     sheet = (run_dir / "spotcheck.md").read_text("utf-8")
     assert "`hi-q1`" in sheet and ANSWER in sheet and "- [ ] faithful" in sheet
-    assert "| SUPPORTED | [1] | 0.90 |" in sheet and "UNSUPPORTED (NUMERICAL)" in sheet
+    assert "| SUPPORTED | [1] | entail 0.90 |" in sheet and "UNSUPPORTED (NUMERICAL)" in sheet
     assert "(gold)" in sheet
 
 

@@ -1301,6 +1301,7 @@ answers, "gold text is in the shown passages" is a stand-in for
   - **Next.** The detector is switched in its own change, before the T64 val runs. Verdicts, thresholds and scores must stay the same; only the link changes.
 - **Switched (2026-12-28).** `link: overlap` in `m1.yaml` and `m1_entity.yaml`; `m0.yaml` keeps the NLI link, so M0 results can be reproduced.
   - Every row of the claim × passage matrix stores the word overlap (`passage_scores[].overlap`), so tuning and deciding again keep the link rule without the passages.
-  - `scores` of a claim stay those of the passage that decided the verdict, because AUROC reads them. Where that is not the linked passage, the demo and the reports say which one it is: "entail 0.93 from [4]".
+  - `scores` of a claim stay those of the passage that decided the verdict, because AUROC reads them. Where that is not the linked passage, the demo and the reports say which one it is: "entail 0.93 from [4]", or "contradict 0.90 from [4]" for a CONTRADICTED claim.
+  - The attribution analysis (`eval/attribution.py`) now reads the deciding passage and not the link, so it still shows verdicts that rest on another passage.
   - Checked on the 240 answers of the blind check: the verdict, scores and type of all 184 claims are the same, 44 links move, and the 34 judged claims link to the overlap rule's passage.
   - The IDF table is now needed for every M1 run, made from TRAIN passages as for the guard (D-038). The committed val summaries are from before the switch; T64 replaces them.

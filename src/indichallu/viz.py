@@ -105,12 +105,14 @@ def _verdict_mark(verdict: Verdict) -> str:
     )
 
 
-def entail_text(c: Claim, rank: dict[str, int]) -> str | None:
-    """The entailment behind the verdict, with its passage when the claim links to another
-    one (D-081): ``0.93`` or ``0.93 from [4]``. ``None`` when the claim has no scores."""
+def score_text(c: Claim, rank: dict[str, int]) -> str | None:
+    """The NLI score that decided the verdict: ``entail 0.93``, or ``contradict 0.90`` for a
+    CONTRADICTED claim. When the claim links to another passage than the one that decided
+    (D-081), that one is named: ``entail 0.93 from [4]``. ``None`` without scores."""
     if c.scores is None:
         return None
-    text = f"{c.scores.entail:.2f}"
+    field = "contradict" if c.verdict is Verdict.CONTRADICTED else "entail"
+    text = f"{field} {getattr(c.scores, field):.2f}"
     cell = (c.scores.entail, c.scores.neutral, c.scores.contradict)
     ids = [s.passage_id for s in c.passage_scores if (s.entail, s.neutral, s.contradict) == cell]
     if not ids or c.best_passage_id in ids or ids[0] not in rank:
@@ -121,8 +123,8 @@ def entail_text(c: Claim, rank: dict[str, int]) -> str | None:
 def _claim_title(c: Claim, rank: dict[str, int]) -> str:
     ev = f" · evidence [{rank[c.best_passage_id]}]" if c.best_passage_id in rank else ""
     typ = f" · {c.type.value}" if c.type else ""
-    entail = f" · entail {entail_text(c, rank)}" if c.scores else ""
-    return f"{c.verdict.value}{typ}{ev}{entail}"
+    score = f" · {score_text(c, rank)}" if c.scores else ""
+    return f"{c.verdict.value}{typ}{ev}{score}"
 
 
 def _claim_body(record: Record, c: Claim) -> str:
@@ -227,11 +229,11 @@ def render_summary(record: Record) -> str:
     )
 
 
-CLAIM_HEADERS = ["claim", "verdict", "type", "evidence", "entail", "numbers", "dates"]
+CLAIM_HEADERS = ["claim", "verdict", "type", "evidence", "NLI score", "numbers", "dates"]
 
 
 def render_claims(record: Record) -> list[list[str]]:
-    """Rows for a claims table: claim, verdict, type, evidence passage, entail score, and
+    """Rows for a claims table: claim, verdict, type, evidence passage, deciding NLI score, and
     the typed checks of numbers and dates (match / mismatch / — when the claim has none)."""
     rank = {p.passage_id: p.rank for p in record.retrieved}
     rows = []
@@ -243,7 +245,7 @@ def render_claims(record: Record) -> list[list[str]]:
                 c.verdict.value,
                 c.type.value if c.type else "—",
                 ev,
-                entail_text(c, rank) or "—",
+                score_text(c, rank) or "—",
                 c.typed_checks.numeric or "—",
                 c.typed_checks.temporal or "—",
             ]
@@ -353,7 +355,7 @@ def render_passages(record: Record) -> str:
 
 def render_claim_cards(record: Record) -> str:
     """The claims as a stack of cards (for a narrow panel): number, claim text with its typed
-    mismatches marked, verdict pill, and the evidence passage, entail score and typed checks."""
+    mismatches marked, verdict pill, evidence passage, deciding NLI score and typed checks."""
     rank = {p.passage_id: p.rank for p in record.retrieved}
     cards = []
     for i, c in enumerate(record.claims, 1):
@@ -362,7 +364,7 @@ def render_claim_cards(record: Record) -> str:
         if c.best_passage_id in rank:
             facts.append(f"evidence [{rank[c.best_passage_id]}]")
         if c.scores:
-            facts.append(f"entail {entail_text(c, rank)}")
+            facts.append(score_text(c, rank))
         if c.typed_checks.numeric:
             mark = (
                 f"<b style='color:{TYPED_INK}'>mismatch</b>"
