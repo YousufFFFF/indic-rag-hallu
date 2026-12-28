@@ -12,9 +12,10 @@ OTHER = "यह अनुच्छेद किसी और विषय के
 
 def record(best: str, verdict="SUPPORTED", other=OTHER, gold_entail=0.12, response="faithful"):
     claim = "दिल्ली भारत की राजधानी है"
+    entail = {"g": 0.4, "o": 0.1} if best == "g" else {"g": gold_entail, "o": 0.4}
     scores = [
         {"passage_id": p, "entail": e, "neutral": 1 - e, "contradict": 0.0}
-        for p, e in (("g", gold_entail), ("o", 0.4))
+        for p, e in entail.items()
     ]
     return Record.model_validate(
         {
@@ -57,6 +58,15 @@ def test_counts_where_a_supported_claim_points():
     assert out["without_claim_longer_than_gold"] == 1
     assert out["without_claim_gold_below"] == 1  # gold entails 0.12 < 0.15
     assert attribution(records, lambda r: 0.10)["without_claim_gold_below"] == 0
+
+
+def test_it_reads_the_passage_that_decided_and_not_the_link():
+    """D-081: the link finds the gold passage by word overlap; the support is from elsewhere."""
+    r = record("o")
+    r.claims[0].best_passage_id = "g"
+    out = attribution([r], lambda _: 0.15)
+    assert (out["at_gold"], out["elsewhere_without_claim"]) == (0, 1)
+    assert out["without_claim_gold_below"] == 1
 
 
 def test_unsupported_claims_and_hallucinated_records_are_not_counted():

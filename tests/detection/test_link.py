@@ -107,9 +107,11 @@ def test_the_overlap_link_needs_an_idf_table_and_a_known_name():
         Detector(ByPassage(), "hi", TH, link="words")
 
 
-def test_the_page_names_the_passage_an_entailment_comes_from():
+def test_the_page_names_the_passage_that_decided():
     """The claim links to [1], but 0.90 is the entailment of [2]."""
     out = Detector(ByPassage(), "hi", TH, overlap_idf=IDF, link="overlap").detect(record())
-    assert render_claims(out)[0][3:5] == ["[1]", "0.90 from [2]"]
+    assert render_claims(out)[0][3:5] == ["[1]", "entail 0.90 from [2]"]
     old = Detector(ByPassage(), "hi", TH).detect(record())
-    assert render_claims(old)[0][3:5] == ["[2]", "0.90"]
+    assert render_claims(old)[0][3:5] == ["[2]", "entail 0.90"]
+    against = Detector(ByPassage(True), "hi", TH, overlap_idf=IDF, link="overlap").detect(record())
+    assert render_claims(against)[0][3:5] == ["[1]", "contradict 0.90 from [2]"]
