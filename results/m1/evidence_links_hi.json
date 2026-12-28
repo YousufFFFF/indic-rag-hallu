@@ -1,0 +1,37 @@
+{
+ "task": "evidence links on natural answers (D-081)",
+ "lang": "hi",
+ "split": "val",
+ "run_id": "20261224-100707-evidence-links-hi-58e825c2",
+ "git_commit": "5bfbf006576117e4b5921e7a52cae20efd3d7e7f",
+ "answers_scored": 240,
+ "claims": {
+  "CONTRADICTED": {
+   "claims": 0,
+   "differ": 0
+  },
+  "SUPPORTED": {
+   "claims": 183,
+   "differ": 44
+  }
+ },
+ "planned_items": 40,
+ "judged": 34,
+ "counts": {
+  "all": {
+   "nli_only": 1,
+   "overlap_only": 30,
+   "both": 1,
+   "neither": 2
+  },
+  "SUPPORTED": {
+   "nli_only": 1,
+   "overlap_only": 30,
+   "both": 1,
+   "neither": 2
+  }
+ },
+ "sign_test_p": 2.9802322387695312e-08,
+ "max_p": 0.05,
+ "chosen": "overlap"
+}
