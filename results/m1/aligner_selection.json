@@ -107,6 +107,32 @@
     "macro_f1": 0.8462704523495468,
     "accuracy": 0.897799277781563
    },
+   "val_by_source": {
+    "indicqa": {
+     "n": 6132,
+     "labels": {
+      "entailment": 2044,
+      "neutral": 2044,
+      "contradiction": 2044
+     },
+     "auroc_entail": 0.9997190000038296,
+     "auroc_contradict": 0.9982881499381513,
+     "macro_f1": 0.9938088895260999,
+     "accuracy": 0.9938030006523157
+    },
+    "ragtruth": {
+     "n": 23222,
+     "labels": {
+      "entailment": 20758,
+      "neutral": 2218,
+      "contradiction": 246
+     },
+     "auroc_entail": 0.8180750587631369,
+     "auroc_contradict": 0.6547491408496954,
+     "macro_f1": 0.4699057336415622,
+     "accuracy": 0.872448540177418
+    }
+   },
    "xnli_dev_pooled": {
     "n": 22406,
     "labels": {
@@ -122,6 +148,8 @@
    "model_id": "google/muril-base-cased",
    "n_params": 237558531,
    "train_seconds": 1741.4,
+   "nonfinite_losses": 0,
+   "skipped_steps": 4,
    "checkpoint_files": {
     "config.json": "ed34f920c904faf7f6012286b2572cff38646c0a079cc74dbfc45ecd2d392703",
     "model.safetensors": "89f92b8ac60e4ad59061d45e0d511f27f7a5cdf2e606f0d0b88bd2098ee76805",
@@ -170,6 +198,32 @@
     "macro_f1": 0.8422405866551443,
     "accuracy": 0.8973904748926892
    },
+   "val_by_source": {
+    "indicqa": {
+     "n": 6132,
+     "labels": {
+      "entailment": 2044,
+      "neutral": 2044,
+      "contradiction": 2044
+     },
+     "auroc_entail": 0.9993093479651196,
+     "auroc_contradict": 0.9989619276121033,
+     "macro_f1": 0.9902155664290134,
+     "accuracy": 0.9902152641878669
+    },
+    "ragtruth": {
+     "n": 23222,
+     "labels": {
+      "entailment": 20758,
+      "neutral": 2218,
+      "contradiction": 246
+     },
+     "auroc_entail": 0.8168339670795048,
+     "auroc_contradict": 0.7109470539778517,
+     "macro_f1": 0.47824826388345093,
+     "accuracy": 0.8728791663078116
+    }
+   },
    "xnli_dev_pooled": {
     "n": 22406,
     "labels": {
@@ -185,6 +239,8 @@
    "model_id": "ai4bharat/IndicBERTv2-MLM-only",
    "n_params": 278043651,
    "train_seconds": 1885.5,
+   "nonfinite_losses": 0,
+   "skipped_steps": 9,
    "checkpoint_files": {
     "config.json": "5982744cfb9bc0a6f0a09a2767f1c0af10a85c38cb22eefae7737ba037a8e7d6",
     "model.safetensors": "913f12704513d95505126ae26836be4ff478a11efd3aad8edca6154e8297064e",
@@ -233,6 +289,32 @@
     "macro_f1": 0.8448716196984144,
     "accuracy": 0.9023301764665803
    },
+   "val_by_source": {
+    "indicqa": {
+     "n": 6132,
+     "labels": {
+      "entailment": 2044,
+      "neutral": 2044,
+      "contradiction": 2044
+     },
+     "auroc_entail": 0.9999645758096821,
+     "auroc_contradict": 0.9995579156789381,
+     "macro_f1": 0.9924884786588241,
+     "accuracy": 0.992498369210698
+    },
+    "ragtruth": {
+     "n": 23222,
+     "labels": {
+      "entailment": 20758,
+      "neutral": 2218,
+      "contradiction": 246
+     },
+     "auroc_entail": 0.7615692271826352,
+     "auroc_contradict": 0.6540062306089635,
+     "macro_f1": 0.4717915778121588,
+     "accuracy": 0.8785203686159676
+    }
+   },
    "xnli_dev_pooled": {
     "n": 22406,
     "labels": {
@@ -248,6 +330,8 @@
    "model_id": "jhu-clsp/mmBERT-base",
    "n_params": 307532547,
    "train_seconds": 4043.2,
+   "nonfinite_losses": 0,
+   "skipped_steps": 7,
    "checkpoint_files": {
     "config.json": "3f386e5e42aa1efd55acd59e10500ed9f594cd99893bc5a15f97adb41dc894af",
     "model.safetensors": "fac5d6ad407bae40adeb85a0436c574b5abb30a8760dc4a9970f335b0c17f0a5",
@@ -296,6 +380,32 @@
     "macro_f1": 0.8429306966398623,
     "accuracy": 0.9012741023369899
    },
+   "val_by_source": {
+    "indicqa": {
+     "n": 6132,
+     "labels": {
+      "entailment": 2044,
+      "neutral": 2044,
+      "contradiction": 2044
+     },
+     "auroc_entail": 0.9999643364570449,
+     "auroc_contradict": 0.9996418087783059,
+     "macro_f1": 0.9970645675462784,
+     "accuracy": 0.99706457925636
+    },
+    "ragtruth": {
+     "n": 23222,
+     "labels": {
+      "entailment": 20758,
+      "neutral": 2218,
+      "contradiction": 246
+     },
+     "auroc_entail": 0.7833156446958957,
+     "auroc_contradict": 0.6548011569513328,
+     "macro_f1": 0.47641055323729997,
+     "accuracy": 0.8759796744466454
+    }
+   },
    "xnli_dev_pooled": {
     "n": 22406,
     "labels": {
@@ -311,6 +421,8 @@
    "model_id": "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7",
    "n_params": 278811651,
    "train_seconds": 4108.8,
+   "nonfinite_losses": 0,
+   "skipped_steps": 5,
    "checkpoint_files": {
     "config.json": "c6ba1d666a09847e995e24f26bade370e2fa5382286b8ddcc4d634f9b855f550",
     "model.safetensors": "fbeb9910be68a83a23c48643585e620b6eed52f472e4865d93a066c4004de86f",
@@ -359,6 +471,32 @@
     "macro_f1": 0.8544158813648273,
     "accuracy": 0.9079512161885944
    },
+   "val_by_source": {
+    "indicqa": {
+     "n": 6132,
+     "labels": {
+      "entailment": 2044,
+      "neutral": 2044,
+      "contradiction": 2044
+     },
+     "auroc_entail": 0.9999055753845918,
+     "auroc_contradict": 0.999660119255058,
+     "macro_f1": 0.9964110080096473,
+     "accuracy": 0.9964122635355512
+    },
+    "ragtruth": {
+     "n": 23222,
+     "labels": {
+      "entailment": 20758,
+      "neutral": 2218,
+      "contradiction": 246
+     },
+     "auroc_entail": 0.8088359749112533,
+     "auroc_contradict": 0.6641852863079466,
+     "macro_f1": 0.47829328790409337,
+     "accuracy": 0.8845921970545173
+    }
+   },
    "xnli_dev_pooled": {
     "n": 22406,
     "labels": {
@@ -374,6 +512,8 @@
    "model_id": "FacebookAI/xlm-roberta-large",
    "n_params": 559893507,
    "train_seconds": 6031.4,
+   "nonfinite_losses": 0,
+   "skipped_steps": 8,
    "checkpoint_files": {
     "config.json": "a9d4ef6d44c43c2f5e799d146dc5dbccc798cf577dc365631b7466c100ca0dc6",
     "model.safetensors": "85ed13c90ce70382d0ad93cb9b2f4a29dac547058ddf2bbab89fcc49d9e3fb90",
@@ -422,6 +562,32 @@
    "auroc_contradict": 0.9315086381044704,
    "macro_f1": 0.4956632064015755,
    "accuracy": 0.5818968454043741
+  },
+  "val_by_source": {
+   "indicqa": {
+    "n": 6132,
+    "labels": {
+     "entailment": 2044,
+     "neutral": 2044,
+     "contradiction": 2044
+    },
+    "auroc_entail": 0.8892997642855227,
+    "auroc_contradict": 0.984634278744337,
+    "macro_f1": 0.6614157962905686,
+    "accuracy": 0.6761252446183953
+   },
+   "ragtruth": {
+    "n": 23222,
+    "labels": {
+     "entailment": 20758,
+     "neutral": 2218,
+     "contradiction": 246
+    },
+    "auroc_entail": 0.6613449395351252,
+    "auroc_contradict": 0.5333462135108816,
+    "macro_f1": 0.32336771753764254,
+    "accuracy": 0.5570148996641117
+   }
   },
   "xnli_dev_pooled": {
    "n": 22406,

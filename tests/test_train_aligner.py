@@ -203,6 +203,9 @@ def test_train_reference_and_select_end_to_end(setup):
     assert sel["reference"]["model_id"].endswith("nli")
     assert sel["same_commit"] and len(sel["commits"]) == 1
     assert sel["margin_over_runner_up"] >= 0
+    for c in [*sel["candidates"].values(), sel["reference"]]:  # what D-053 reports is in the file
+        assert {"auroc_contradict", "macro_f1"} <= set(c["val_by_source"]["ragtruth"])
+    assert all(c["nonfinite_losses"] == 0 for c in sel["candidates"].values())
 
     # runs made with another recipe are never ranked together (Claude review on #103)
     other = s["root"] / "other-recipe"

@@ -93,7 +93,12 @@ def inputs(tmp_path):
                 "candidate": run_cfg["candidate"],
                 "head": "kept" if cand.model_id == mc.XNLI_TRAINED else "new",
                 "n_params": 1000 + i,
-                "training": {"optimizer_steps": 4321, "train_seconds": 1.0},
+                "training": {
+                    "optimizer_steps": 4321,
+                    "train_seconds": 1.0,
+                    "nonfinite_losses": 0,
+                    "skipped_steps": 3,
+                },
                 "checkpoint": {"files": {"config.json": str(i)}},
             }
         else:

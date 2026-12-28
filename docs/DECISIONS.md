@@ -890,6 +890,7 @@ Short ADR-style records of every non-obvious choice. Newest last. Each entry: co
     - **All five fit** (commit 0e27285, 100 steps each). Peak memory on the longest batch, and full training time: xlm-roberta-large 12.96 GiB, 1.64 h; mDeBERTa 9.48 GiB, 1.11 h; mmBERT 9.64 GiB, 1.06 h; IndicBERTv2 7.41 GiB, 0.49 h; MuRIL 6.81 GiB, 0.45 h. Together about 4.8 h plus scoring, which fits in two sessions, so no candidate is dropped.
   - **`select`** applies the rule above to finished candidate runs. It refuses runs that differ in recipe, normalisation, seed or pair files, or that were scored on different languages; only a candidate's model, learning rate and batch split may differ. It records each run's commit, flags whether they all match, and records the unrounded margin of the winner over the runner-up next to the rounded tie rule. The reference run is shown next to the candidates, never ranked.
   - **Reruns are not bit-exact.** The seed fixes the head's initial weights and the batches, but float16 and GPU attention kernels are not deterministic, so a rerun gives slightly different weights and scores.
+  - **Checked on CPU before any GPU time** (configs and tokenizers only, no weights; 20,000 sampled train pairs plus all val pairs, 31,494 in all). All five candidates load with the pinned transformers 5.23 and run a forward pass. mDeBERTa's head is kept with labels in our order. The longest pair reached 512 tokens with every tokenizer, but few did: 0.01–0.04% for MuRIL, IndicBERTv2 and XLM-R, 0.10% for mDeBERTa and 0.51% for mmBERT. Mean lengths were 72 (IndicBERTv2), 74 (MuRIL), 95 (XLM-R), 119 (mDeBERTa) and 156 tokens (mmBERT), so mmBERT will be the slowest base model per step. Unknown-token share was at most 0.01%. Normalising those pairs took 52 s on the laptop CPU.
 - **Outcome (2026-12-28): `google/muril-base-cased` is selected** (`results/m1/aligner_selection.json`). Kaggle T4, two sessions, all runs complete, no non-finite loss. The two commits (d6938b5, 826007e) have the same training code, config and pair files.
 
   | Model | Selection metric | IndicXNLI dev, AUROC of P(entail) | Training |
@@ -902,12 +903,26 @@ Short ADR-style records of every non-obvious choice. Newest last. Each entry: co
   | Reference: the current aligner, not fine-tuned | 0.6607 | 0.977 * | none |
 
   \* not held out: see the contamination note above.
-  - **Our training pairs help.** The same mDeBERTa model goes from 0.661 to 0.783, and every candidate is ahead of the reference in every language.
-  - **MuRIL and IndicBERTv2 are practically level.** They differ by 0.0006, with one training run each and no interval. The rule picks MuRIL, which is also the smaller model; this is no evidence that it is the better backbone. IndicBERTv2 is ahead in hi, kn, ml and pa.
+
+  Also reported, not selected on (pooled over the languages):
+
+  | Model | RAGTruth: AUROC of P(contradiction) | RAGTruth: 3-way macro-F1 | IndicQA: AUROC of P(entail) | IndicQA: AUROC of P(contradiction) | IndicXNLI dev accuracy |
+  |---|---|---|---|---|---|
+  | **MuRIL** | 0.655 | 0.470 | 1.000 | 0.998 | 0.726 |
+  | IndicBERTv2 | 0.711 | 0.478 | 0.999 | 0.999 | 0.732 |
+  | xlm-roberta-large | 0.664 | 0.478 | 1.000 | 1.000 | 0.788 |
+  | mDeBERTa, trained further | 0.655 | 0.476 | 1.000 | 1.000 | 0.913 * |
+  | mmBERT | 0.654 | 0.472 | 1.000 | 1.000 | 0.724 |
+  | Reference: the current aligner, not fine-tuned | 0.533 | 0.323 | 0.889 | 0.985 | 0.896 * |
+
+  - **Our training pairs help on this kind of data.** The same mDeBERTa model goes from 0.661 to 0.783, and every candidate is ahead of the reference in every language. The val pairs come from the same translated RAGTruth as part of the training pairs, and the reference never saw that data, so this is an in-distribution gain, not a general one.
+  - **Contradictions are the weak point.** On RAGTruth, MuRIL ranks them at 0.655, IndicBERTv2 at 0.711. Only 246 of the 23,222 RAGTruth val pairs are contradictions, so these values are uncertain. It matters for the CONTRADICTED verdict; T64 shows its effect.
+  - **IndicQA pairs are nearly solved** by every candidate, as expected of copies and single-value edits.
+  - **MuRIL and IndicBERTv2 are practically level.** They differ by 0.0006, with one training run each and no interval. MuRIL wins on the metric at 3 decimals (0.818 against 0.817), so the tie rule did not apply. This is no evidence that it is the better backbone. IndicBERTv2 is ahead in hi, kn, ml and pa.
   - **MuRIL per language:** from 0.810 (ml, pa, mr) to 0.834 (bn).
   - **The fine-tuned backbones are weaker than the reference on IndicXNLI dev,** which the reference has partly seen in training. That set plays no part in the selection.
+  - **Checkpoints.** All five are kept on the maintainer's laptop (`models/aligner/`, gitignored), with the SHA-256 of every file checked against the runs. They are not yet in a second private place.
   - **What this does not show.** These are sentence pairs from translated RAGTruth val, not answers. Whether the detector gets better is measured in T64 on val and in T71 on the human-labelled answers.
-  - **Checked on CPU before any GPU time** (configs and tokenizers only, no weights; 20,000 sampled train pairs plus all val pairs, 31,494 in all). All five candidates load with the pinned transformers 5.23 and run a forward pass. mDeBERTa's head is kept with labels in our order. The longest pair reached 512 tokens with every tokenizer, but few did: 0.01–0.04% for MuRIL, IndicBERTv2 and XLM-R, 0.10% for mDeBERTa and 0.51% for mmBERT. Mean lengths were 72 (IndicBERTv2), 74 (MuRIL), 95 (XLM-R), 119 (mDeBERTa) and 156 tokens (mmBERT), so mmBERT will be the slowest base model per step. Unknown-token share was at most 0.01%. Normalising those pairs took 52 s on the laptop CPU.
 
 ## D-054 · C4 retrieval conditions: what the generator is shown (2026-12-16, T62/T72, before any generation)
 
