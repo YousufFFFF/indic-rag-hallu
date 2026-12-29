@@ -51,6 +51,13 @@ def test_other_weights_are_refused(folders):
         checkpoint.find_checkpoint(pinned())
 
 
+def test_an_unpinned_file_is_refused(folders):
+    """Codex on #189: an extra adapter or tokenizer file would change the loaded model."""
+    (fill(folders / "models" / RUN) / "adapter_config.json").write_bytes(b"{}")
+    with pytest.raises(ValueError, match="does not pin: .'adapter_config.json'"):
+        checkpoint.find_checkpoint(pinned())
+
+
 def test_a_missing_file_or_an_empty_pin_is_refused(folders):
     (fill(folders / "models" / RUN) / "config.json").unlink()
     with pytest.raises(ValueError, match="no checkpoint"):
