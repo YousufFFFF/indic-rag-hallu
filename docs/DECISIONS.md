@@ -1285,3 +1285,17 @@ answers, "gold text is in the shown passages" is a stand-in for
   - **Decision rule.** The overlap rule replaces the current one only if it is the only right link more often than the current rule is, and an exact two-sided sign test on those claims gives p < 0.05. Otherwise the current rule stays. The sheet stores the rule, and `result` refuses a changed one. If these limits leave fewer than 40 claims, those are judged and the result shows both numbers.
 - **Limits, stated with the result.** One judge, who saw the demo case above; Hindi only; the claims where the rules agree are not judged, so this compares the rules and does not measure how often links are right. UNSUPPORTED claims are not judged (their link is only the closest passage); they would follow the same rule.
 - **Order.** Decided before the T64 val runs, so every reported run uses one rule.
+- **Outcome (2026-12-28): the overlap rule replaces the current one** (`results/m1/evidence_links_hi.json`). In 240 answers the detector made 183 SUPPORTED claims and no CONTRADICTED one; the two rules differ on 44 of the 183. The limit of one claim per question left 34 to judge instead of 40.
+
+  | Which link is right | Claims |
+  |---|---|
+  | only the overlap rule's | 30 |
+  | only the current rule's | 1 |
+  | both | 1 |
+  | neither | 2 |
+
+  - The sign test gives p = 3.0e-8, far below the limit of 0.05.
+  - The judge reported being unsure about three claims. Two of them are the "neither" ones, which the test does not count; the third is one of the 30. Without it the count is 29 to 1 and the outcome is the same.
+  - **The judge** was a Hindi-speaking teammate. The limits above say the judge saw the demo case; they were written when the maintainer, who found that case, was going to judge.
+  - **What it does not show.** No CONTRADICTED claim was judged, so for that verdict the switch rests on the demo case alone. A person may also look for shared words, as the rule does; the page asked which passage says the same thing. The 30 of 34 is over claims where the rules differ, not a rate of right links.
+  - **Next.** The detector is switched in its own change, before the T64 val runs. Verdicts, thresholds and scores must stay the same; only the link changes.

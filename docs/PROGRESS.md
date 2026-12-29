@@ -4,6 +4,14 @@ Dated log of what was done, what broke, and what's next. Newest first.
 
 ---
 
+## 2026-12-28
+
+**Done**
+
+- **Claims will link to the passage that shares most of their words (D-081).** In the blind check of 34 Hindi claims, only the word-overlap link was right for 30, only the current link for 1, both for 1 and neither for 2 (`results/m1/evidence_links_hi.json`). All 34 were SUPPORTED claims. The detector still uses the current rule; next: switch it, before the T64 val runs.
+
+---
+
 ## 2026-12-24
 
 **Done**
