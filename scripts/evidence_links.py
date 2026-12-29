@@ -4,10 +4,11 @@
     python scripts/evidence_links.py sheet --run results/runs/<id>
     python scripts/evidence_links.py result --answers <downloaded answers>.json
 
-The detector links a claim to the passage with the highest entailment (or, when it is
-CONTRADICTED, the highest contradiction). On the val pilot that link often misses the passage
-the claim came from. The other rule links to the passage that shares the most of the claim's
-words (:func:`indichallu.detection.overlap.evidence_overlap`, each passage on its own; ties go
+Outcome: the detector now links by word overlap (``link`` in m1.yaml); this script stays as the
+record of the check. Before, it linked a claim to the passage with the highest entailment (or,
+when it is CONTRADICTED, the highest contradiction). On the val pilot that link often misses
+the passage the claim came from. The other rule links to the passage that shares the most of the
+claim's words (:func:`indichallu.detection.overlap.evidence_overlap`, one passage at a time; ties go
 to the NLI score the current rule uses). The pilot cannot judge it: its answers are copied or
 edited from the gold passage. So a person judges it on answers the generators wrote.
 
@@ -98,7 +99,8 @@ def score(cfg: dict, runs: Path, results_root: Path) -> Path:
     summary = REPO_ROOT / "results" / "m1" / f"val_{lang}.json"
     val = json.loads(summary.read_text(encoding="utf-8"))["detection_val"]["ours_c2"]
     thresholds = val["in_sample"]["thresholds"]
-    det_cfg = load_detection_config(cfg["detection"])
+    # the check compares the NLI link with the overlap link, so the detector links by NLI
+    det_cfg = {**load_detection_config(cfg["detection"]), "link": "nli"}
     config = {**cfg, "thresholds": thresholds, "sources": folders, "detector": det_cfg}
     with start_run(
         config, name=f"evidence-links-{lang}", results_root=results_root, require_clean=True
@@ -124,10 +126,7 @@ def score(cfg: dict, runs: Path, results_root: Path) -> Path:
 
 def train_idf(lang: str) -> IdfTable:
     ds = load_indicqa(verified_local_path(load_pinned_dataset(), lang), lang)
-    split = split_dataset(ds)
-    return IdfTable.from_texts(
-        p.text for p in ds.passages if split.of_passage(p.passage_id) is Split.TRAIN
-    )
+    return IdfTable.from_train(ds, split_dataset(ds))
 
 
 def overlap_link(record: Record, claim: Claim, idf: IdfTable) -> str:

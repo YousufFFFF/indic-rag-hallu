@@ -166,8 +166,7 @@ def measure(runs: list[Path], examples_out: Path | None) -> dict:
     for lang in sorted(by_lang):
         ds = load_indicqa(verified_local_path(dataset, lang), lang)
         split = split_dataset(ds)
-        train = [x.text for x in ds.passages if split.of_passage(x.passage_id) is Split.TRAIN]
-        idf = IdfTable.from_texts(train)
+        idf = IdfTable.from_train(ds, split)
         lang_acc = {k: [] for k in keys}
         generators = {}
         for run_dir, generator, records, conditions in by_lang[lang]:

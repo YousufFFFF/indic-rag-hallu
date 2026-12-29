@@ -28,6 +28,7 @@ def script(name, folder="scripts"):
 
 rte = script("run_test_eval")
 rve = rte.rve
+IDF = rve.IdfTable({}, 1)  # links only, so no metric depends on it (D-081)
 TH = {"entail": 0.5, "contradict": 0.5, "overlap": 0.0}
 ONLY = ("ours_c2", "ours", "b1_sentence_nli")  # the systems a stand-in NLI model can run
 WITHOUT = {s: "needs a real model" for s in final.SYSTEMS if s not in ONLY}
@@ -135,11 +136,13 @@ def world(monkeypatch, tmp_path):
         return original(config, name=name, results_root=tmp_path / "runs")
 
     monkeypatch.setattr(rve, "start_run", start_run)
-    data = SimpleNamespace(lang="hi", passages=[], questions=[])
+    train = SimpleNamespace(passage_id="hi-train", text="एक और अनुच्छेद।")
+    data = SimpleNamespace(lang="hi", passages=[train], questions=[])
     monkeypatch.setattr(rve, "load_pinned_dataset", lambda: SimpleNamespace(revision="d1"))
     monkeypatch.setattr(rve, "verified_local_path", lambda *_: None)
     monkeypatch.setattr(rve, "load_indicqa", lambda *_: data)
-    monkeypatch.setattr(rve, "split_dataset", lambda _: None)
+    split = SimpleNamespace(of_passage=lambda _: Split.TRAIN)
+    monkeypatch.setattr(rve, "split_dataset", lambda _: split)
     monkeypatch.setattr(rve, "load_nli", lambda _: EvenNumbersEntailed())
     monkeypatch.setattr(rve, "nli_record", lambda *_: {"model_id": "nli"})
     asked = []
@@ -159,10 +162,17 @@ def world(monkeypatch, tmp_path):
     # the val numbers, made the way run_val_eval.py makes them
     records = [answer(i, "val") for i in range(80)]
     det = config()
-    c2 = rve.Detector.from_config(det, "hi", nli=EvenNumbersEntailed(), refusals="separate")
+    c2 = rve.Detector.from_config(
+        det, "hi", nli=EvenNumbersEntailed(), refusals="separate", overlap_idf=IDF
+    )
     plain = {k: v for k, v in det.items() if k != "typed"}
     b1 = rve.Detector.from_config(
-        plain, "hi", nli=EvenNumbersEntailed(), claim_fn=rve.b1_claims, refusals="separate"
+        plain,
+        "hi",
+        nli=EvenNumbersEntailed(),
+        claim_fn=rve.b1_claims,
+        refusals="separate",
+        overlap_idf=IDF,
     )
     scored = [c2.detect(r) for r in records]
     by_name = {
@@ -359,7 +369,7 @@ def test_the_entity_set_is_rehearsed_and_run(world, monkeypatch):
     setup["models"]["ner"] = {"id": det["ner"]["model_id"], "revision": det["ner"]["revision"]}
     records = [answer(i, "val") for i in range(80)]
     c2 = rve.Detector.from_config(
-        det, "hi", nli=EvenNumbersEntailed(), refusals="separate", ner=NoNames()
+        det, "hi", nli=EvenNumbersEntailed(), refusals="separate", ner=NoNames(), overlap_idf=IDF
     )
     decided = [rve.redecide(c2.detect(r), Thresholds(**TH)) for r in records]
     summary["detection_val"]["ours_c2"]["in_sample"] = {"thresholds": TH, **rve.metrics(decided)}

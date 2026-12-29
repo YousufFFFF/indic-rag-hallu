@@ -10,6 +10,7 @@ from indichallu.data.schema import Record, SpanType, TypedChecks, Verdict
 from indichallu.data.synth.inject import entity_pool, inject_entity
 from indichallu.detection.aggregate import Thresholds
 from indichallu.detection.detector import Detector
+from indichallu.detection.overlap import IdfTable
 from indichallu.detection.typed.entity import (
     HFNERModel,
     NERSpan,
@@ -154,8 +155,10 @@ def test_from_config_needs_a_ner_section_for_the_entity_check():
     cfg = load_detection_config("m1")
     cfg["typed"] = {"verifiers": ["numeric", "entity"], "scope": "all"}
     with pytest.raises(ValueError, match="'ner' section"):
-        Detector.from_config(cfg, "hi", nli=EntailAll())
-    det = Detector.from_config(cfg, "hi", nli=EntailAll(), ner=ListNER({}))
+        Detector.from_config(cfg, "hi", nli=EntailAll(), overlap_idf=IdfTable({}, 1))
+    det = Detector.from_config(
+        cfg, "hi", nli=EntailAll(), ner=ListNER({}), overlap_idf=IdfTable({}, 1)
+    )
     assert det.typed == ("numeric", "entity")
 
 

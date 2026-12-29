@@ -10,6 +10,9 @@ that never mention Facebook (PROGRESS 2026-12-12). That breaks the contract of C
 * a claim whose overlap is below ``thresholds.overlap`` cannot be SUPPORTED
   (:func:`indichallu.detection.aggregate.decide`).
 
+The same share, for one passage at a time, picks the passage a claim links to (D-081,
+:func:`indichallu.detection.aggregate.link`). That never changes a verdict.
+
 IDF comes from a corpus of passages in the claim's language (the TRAIN split in the
 evaluation scripts, so no val or test text shapes it). Function words such as के, है or
 और occur in nearly every passage and weigh almost nothing, so no stop-word list is needed
@@ -35,6 +38,9 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from functools import lru_cache
 
+from indichallu.data.loaders.indicqa import IndicQA
+from indichallu.data.schema import Split
+from indichallu.data.split import SplitAssignment
 from indichallu.detection.typed.entity import SIMILARITY, skeleton, spelling
 from indichallu.text.numerals import to_ascii_digits
 from indichallu.text.sentseg import tokens
@@ -89,6 +95,13 @@ class IdfTable:
             for key in {w.key for _, _, w in words(text)}:
                 df[key] += 1
         return cls(df, n)
+
+    @classmethod
+    def from_train(cls, ds: IndicQA, split: SplitAssignment) -> IdfTable:
+        """From the TRAIN passages only, so no val or test text shapes it (D-038)."""
+        return cls.from_texts(
+            p.text for p in ds.passages if split.of_passage(p.passage_id) is Split.TRAIN
+        )
 
     def idf(self, key: str) -> float:
         return math.log((self.n_docs + 1) / (self.df.get(key, 0) + 1))

@@ -160,10 +160,8 @@ def score_systems(
     if "b5_translate_test" in decisions:  # first: a broken side environment fails at once
         translator = rve.b5_translator(run, config["b5"]["b5"], records, lang, seed)
     idf = None
-    if "ours_c2_guard" in decisions:  # IDF from TRAIN passages only (D-038)
-        idf = rve.IdfTable.from_texts(
-            [x.text for x in ds.passages if split.of_passage(x.passage_id) is Split.TRAIN]
-        )
+    if "ours_c2_guard" in decisions or det.get("link") == "overlap":  # D-038, D-081
+        idf = rve.IdfTable.from_train(ds, split)
     nli = nli or rve.load_nli(det)
     run.add_model("nli", det["nli"]["model_id"], revision=det["nli"]["revision"])
     if "entity" in det["typed"]["verifiers"]:
@@ -174,7 +172,9 @@ def score_systems(
     scored = [c2.detect(r) for r in records]
     bare = [r if r.refusal else rve.strip_typed(r, Thresholds(**det["thresholds"])) for r in scored]
     plain = {k: v for k, v in det.items() if k != "typed"}
-    b1 = rve.Detector.from_config(plain, lang, nli=nli, claim_fn=rve.b1_claims, refusals=refusals)
+    b1 = rve.Detector.from_config(
+        plain, lang, nli=nli, claim_fn=rve.b1_claims, refusals=refusals, overlap_idf=idf
+    )
     by_name = {"ours_c2": scored, "ours_c2_guard": scored, "ours": bare}
     if "b1_sentence_nli" in decisions:
         by_name["b1_sentence_nli"] = [b1.detect(r) for r in records]

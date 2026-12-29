@@ -10,6 +10,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from indichallu.detection.overlap import IdfTable
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -29,7 +31,7 @@ class EntailAll:
 def test_demo_detector_uses_m1_typed_checks_and_refusal_mode():
     """Codex on #40: refusals must be their own outcome in the live demo, as in D-029."""
     app = load_app()
-    det = app.make_detector(nli=EntailAll())
+    det = app.make_detector(IdfTable({}, 1), nli=EntailAll())
     assert det.refusals == "separate"
     assert det.typed == ("numeric", "temporal")
 
@@ -83,7 +85,7 @@ def stub_pipeline(app, monkeypatch, delay=0.0):
 
     def fake():
         calls.append(1)
-        detector = app.make_detector(nli=EntailAll())
+        detector = app.make_detector(IdfTable({}, 1), nli=EntailAll())
         return FakeRetriever(), SlowDetector(detector, delay) if delay else detector
 
     monkeypatch.setattr(app, "pipeline", fake)

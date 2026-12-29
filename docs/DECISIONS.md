@@ -1295,7 +1295,13 @@ answers, "gold text is in the shown passages" is a stand-in for
   | neither | 2 |
 
   - The sign test gives p = 3.0e-8, far below the limit of 0.05.
-  - The judge reported being unsure about three claims. Two of them are the "neither" ones, which the test does not count; the third is one of the 30. Without it the count is 29 to 1 and the outcome is the same.
-  - **The judge** was a Hindi-speaking teammate. The limits above say the judge saw the demo case; they were written when the maintainer, who found that case, was going to judge.
+  - The judge reported, in a message and not in the answers file, being unsure about three claims (12, 16 and 23). Two of them are the "neither" ones, which the test does not count; the third is one of the 30. Without it the count is 29 to 1 and the outcome is the same.
+  - **The judge** was a Hindi-speaking teammate. The limits above say the judge saw the demo case; they were written when the maintainer, who found that case, was going to judge. Whether the teammate had seen it is not recorded.
   - **What it does not show.** No CONTRADICTED claim was judged, so for that verdict the switch rests on the demo case alone. A person may also look for shared words, as the rule does; the page asked which passage says the same thing. The 30 of 34 is over claims where the rules differ, not a rate of right links.
   - **Next.** The detector is switched in its own change, before the T64 val runs. Verdicts, thresholds and scores must stay the same; only the link changes.
+- **Switched (2026-12-28).** `link: overlap` in `m1.yaml` and `m1_entity.yaml`; `m0.yaml` keeps the NLI link, so M0 results can be reproduced.
+  - Every row of the claim × passage matrix stores the word overlap (`passage_scores[].overlap`), so tuning and deciding again keep the link rule without the passages.
+  - `scores` of a claim stay those of the passage that decided the verdict, because AUROC reads them. Where that is not the linked passage, the demo and the reports say which one it is: "entail 0.93 from [4]", or "contradict 0.90 from [4]" for a CONTRADICTED claim.
+  - The attribution analysis (`eval/attribution.py`) now reads the deciding passage and not the link, so it still shows verdicts that rest on another passage.
+  - Checked on the 240 answers of the blind check: the verdict, scores and type of all 184 claims are the same, 44 links move, and the 34 judged claims link to the overlap rule's passage.
+  - The IDF table is now needed for every M1 run, made from TRAIN passages as for the guard (D-038). The committed val summaries are from before the switch; T64 replaces them.

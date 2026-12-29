@@ -1,6 +1,6 @@
 # M1 detector = the M0 detector (m0.yaml, D-024) + the typed verifiers fused with NLI
 # (contribution C2, T48, DECISIONS D-030). NLI settings are identical to m0.yaml, so "ours"
-# vs "ours + C2" differ only in the typed fusion. Thresholds here are starting values;
+# vs "ours + C2" differ only in the typed fusion. The link rule (D-081) is new too, for both. Thresholds here are starting values;
 # reported results use values tuned on the VAL split only.
 nli:
   model_id: MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7
@@ -16,6 +16,8 @@ normalize:                     # premise and hypothesis both go through this
 thresholds:
   entail: 0.5                  # claim SUPPORTED if max entailment over passages >= this
   contradict: 0.5              # else CONTRADICTED if max contradiction >= this
+link: overlap                  # a claim links to the passage that shares the most of its words
+                               # (D-081); needs the IDF table; verdicts do not depend on it
 typed:
   verifiers: [numeric, temporal]   # detection/typed/; entity follows with T49
   scope: all                   # evidence for the typed checks: every retrieved passage (D-033;

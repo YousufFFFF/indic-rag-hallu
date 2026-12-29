@@ -16,6 +16,8 @@ normalize:                     # premise and hypothesis both go through this
 thresholds:
   entail: 0.5                  # claim SUPPORTED if max entailment over passages >= this
   contradict: 0.5              # else CONTRADICTED if max contradiction >= this
+link: overlap                  # a claim links to the passage that shares the most of its words
+                               # (D-081); needs the IDF table; verdicts do not depend on it
 typed:
   verifiers: [numeric, temporal, entity]   # detection/typed/
   scope: all                   # evidence for the typed checks: every retrieved passage (D-033;

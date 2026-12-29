@@ -34,6 +34,7 @@ from indichallu.detection.detector import (
     load_nli,
     nli_record,
 )
+from indichallu.detection.overlap import IdfTable
 from indichallu.detection.tune import redecide, tune_thresholds
 from indichallu.eval.detection import response_level_metrics
 from indichallu.eval.fairness import by_language
@@ -107,9 +108,13 @@ def main(argv: list[str] | None = None) -> int:
 
         # 3. detect with ours and B1; tune on val; evaluate on test
         nli = load_nli(det_cfg)
+        # m1 links claims by word overlap (D-081); m0, the default, does not
+        idf = IdfTable.from_train(ds, split) if det_cfg.get("link") == "overlap" else None
         results = {}
         for name, claim_fn in (("ours", decompose), ("b1_sentence_nli", b1_claims)):
-            det = Detector.from_config(det_cfg, ds.lang, nli=nli, claim_fn=claim_fn)
+            det = Detector.from_config(
+                det_cfg, ds.lang, nli=nli, claim_fn=claim_fn, overlap_idf=idf
+            )
             scored = [det.detect(r) for r in pilot]
             val = [r for r in scored if r.split is Split.VAL]
             test = [r for r in scored if r.split is Split.TEST]
