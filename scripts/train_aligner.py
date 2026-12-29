@@ -407,6 +407,7 @@ def select_runs(run_dirs: list[Path], out: Path) -> dict:
             "commit": m["commit"],
             "selection": m["selection"],
             "val_pooled": m["val"]["pooled"],
+            "val_by_source": {s: v["pooled"] for s, v in m["val"]["by_source"].items()},
             "xnli_dev_pooled": m["xnli_dev"]["pooled"],
         }
 
@@ -416,6 +417,8 @@ def select_runs(run_dirs: list[Path], out: Path) -> dict:
             "model_id": m["candidate"]["model_id"],
             "n_params": m["n_params"],
             "train_seconds": m["training"]["train_seconds"],
+            "nonfinite_losses": m["training"]["nonfinite_losses"],
+            "skipped_steps": m["training"]["skipped_steps"],
             "checkpoint_files": m["checkpoint"]["files"],
         }
         for m in candidates
