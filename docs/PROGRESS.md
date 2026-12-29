@@ -10,6 +10,7 @@ Dated log of what was done, what broke, and what's next. Newest first.
 
 - **The fine-tuned aligner runs in the detector (T64, D-082).** `run_val_eval.py --c3 c3_muril` adds ours + C3, ours + C2 + C3 and the latter with the guard; the test script runs them too. The private weights are checked by SHA-256 before use. No val result yet: the runs per language are next.
 - **`run_pilot_eval.py` writes `results/m0/pilot.json` only for the M0 setup.** With `--detection m1` it would have replaced the M0 results that the README shows.
+- **C5 is measured: how well an aligner trained on Hindi alone transfers (T73, D-056).** Against the same number of pairs from nine languages it loses 0.024 AUROC on average over the other eight languages, on translated-RAGTruth val. There is no link with the resource class, and Marathi does not lose less than the others. `results/m1/c5_transfer.json`.
 - **Practice labelling (#178):** both Hindi files are complete and compared. Marathi is still open.
 
 ---
