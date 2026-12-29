@@ -9,7 +9,8 @@
 3. Run our detector and B1 on val and test with the pinned NLI model; tune each one's
    thresholds on VAL only (T34); apply them to TEST (T35).
 4. Write everything to ``results/runs/<run_id>/`` and the summary that the README and
-   paper tables are generated from to ``results/m0/pilot.json``.
+   paper tables are generated from to ``results/m0/pilot.json``. Only the M0 setup (config,
+   protocol and Hindi) writes there; any other run keeps its summary in its run folder.
 
 Pilot = synthetic Hindi data only; see the bias note in ``data/synth/pilot.py``.
 """
@@ -161,6 +162,9 @@ def main(argv: list[str] | None = None) -> int:
         run.path("summary.json").write_text(
             json.dumps(summary, ensure_ascii=False, indent=2), "utf-8"
         )
+        if (args.detection, args.protocol, args.lang) != ("m0", "m0", "hi"):
+            print(f"not the M0 setup: {SUMMARY.name} is unchanged; see {run.dir}", flush=True)
+            return 0
         SUMMARY.parent.mkdir(parents=True, exist_ok=True)
         SUMMARY.write_text(
             json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True) + "\n", "utf-8"
