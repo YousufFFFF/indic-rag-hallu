@@ -29,13 +29,16 @@ def candidate_folders(run_id: str) -> list[Path]:
 
 def find_checkpoint(c3: Mapping[str, Any]) -> Path:
     """The folder with exactly the pinned files; ``ValueError`` if there is none, or if the
-    first folder that has them holds other content."""
+    first folder that has them holds other content. Anything else in the folder is refused too:
+    ``from_pretrained`` reads optional files (an adapter, extra tokens) that no hash covers."""
     if not c3.get("files"):
         raise ValueError("the C3 config pins no checkpoint files")
     folders = candidate_folders(c3["run_id"])
     for folder in folders:
         if not all((folder / name).is_file() for name in c3["files"]):
             continue
+        if extra := sorted({p.name for p in folder.iterdir()} - set(c3["files"])):
+            raise ValueError(f"{folder} holds files the C3 config does not pin: {extra}")
         for name, expected in c3["files"].items():
             with (folder / name).open("rb") as f:
                 if hashlib.file_digest(f, "sha256").hexdigest() != expected:
