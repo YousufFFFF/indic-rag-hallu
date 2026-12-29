@@ -246,8 +246,10 @@ def systems(
             notes.append(f"{short} = {full}")
     if len({short for _, short, _ in out}) < len(out):
         raise ExportError(f"{src.name}: two systems have the same short name")
-    if "ours_c2_guard" in found:
+    if {"ours_c2_guard", "ours_c2_c3_guard"} & set(found):
         notes.append(mt.GUARD_NOTE)
+    if mt.has_c3(found):
+        notes.append(mt.C3_NOTE)
     return out, notes
 
 

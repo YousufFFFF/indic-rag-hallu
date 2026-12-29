@@ -59,8 +59,8 @@ LEDGER = M1 / "test_ledger"  # one file per set and language, so two sessions ne
 OUT = ROOT / "results" / "test"  # gitignored
 ANNOTATIONS = ROOT / "data" / "annotations"  # gitignored
 GOLD_LANGS = ("hi", "mr")  # D-037, D-058
-NLI_SYSTEMS = ("ours_c2", "ours_c2_guard", "ours", "b1_sentence_nli")
-# ours_c3 has no runner yet: it comes with the trained aligner (T63) and its val run (T64)
+C3_SYSTEMS = ("ours_c3", "ours_c2_c3", "ours_c2_c3_guard")  # the fine-tuned aligner (D-082)
+NLI_SYSTEMS = ("ours_c2", "ours_c2_guard", "ours", *C3_SYSTEMS, "b1_sentence_nli")
 RUNNABLE = {
     *NLI_SYSTEMS,
     "b2_lettucedetect",
@@ -160,7 +160,8 @@ def score_systems(
     if "b5_translate_test" in decisions:  # first: a broken side environment fails at once
         translator = rve.b5_translator(run, config["b5"]["b5"], records, lang, seed)
     idf = None
-    if "ours_c2_guard" in decisions or det.get("link") == "overlap":  # D-038, D-081
+    guarded = {"ours_c2_guard", "ours_c2_c3_guard"} & set(decisions)
+    if guarded or det.get("link") == "overlap":  # D-038, D-081
         idf = rve.IdfTable.from_train(ds, split)
     nli = nli or rve.load_nli(det)
     run.add_model("nli", det["nli"]["model_id"], revision=det["nli"]["revision"])
@@ -169,8 +170,13 @@ def score_systems(
         if "ner" not in run.meta["models"]:  # recorded already if it built the entity set
             run.add_model("ner", det["ner"]["model_id"], revision=det["ner"]["revision"])
     c2 = rve.Detector.from_config(det, lang, nli=nli, refusals=refusals, ner=ner, overlap_idf=idf)
+    start = Thresholds(**det["thresholds"])
+
+    def untyped(rs: list[Record]) -> list[Record]:
+        return [r if r.refusal else rve.strip_typed(r, start) for r in rs]
+
     scored = [c2.detect(r) for r in records]
-    bare = [r if r.refusal else rve.strip_typed(r, Thresholds(**det["thresholds"])) for r in scored]
+    bare = untyped(scored)
     plain = {k: v for k, v in det.items() if k != "typed"}
     b1 = rve.Detector.from_config(
         plain, lang, nli=nli, claim_fn=rve.b1_claims, refusals=refusals, overlap_idf=idf
@@ -178,6 +184,14 @@ def score_systems(
     by_name = {"ours_c2": scored, "ours_c2_guard": scored, "ours": bare}
     if "b1_sentence_nli" in decisions:
         by_name["b1_sentence_nli"] = [b1.detect(r) for r in records]
+    if c3_names := [n for n in C3_SYSTEMS if n in decisions]:
+        c3 = config["c3"]["c3"]
+        (c3_scored,), c3_info = rve.score_c3(
+            run, det, c3, rve.find_checkpoint(c3), lang, [records], refusals, ner, idf
+        )
+        by_name |= {"ours_c2_c3": c3_scored, "ours_c2_c3_guard": c3_scored}
+        by_name["ours_c3"] = untyped(c3_scored)
+        info |= {name: {"nli": c3_info} for name in c3_names}
     for name in NLI_SYSTEMS:
         if name in decisions:
             th = Thresholds(**decisions[name]["thresholds"])
@@ -294,6 +308,8 @@ def check_start(args, freeze: dict, git: dict, trees: dict, now: dict) -> dict:
     det, models = now["detection_configs"]["detection"], frozen["setup"]["models"]
     if "entity" in det["typed"]["verifiers"] and "ner" not in models:
         raise Refused("the config uses IndicNER, but the val run did not record it")
+    if set(C3_SYSTEMS) & set(frozen["languages"][args.lang]["systems"]):
+        rve.find_checkpoint(now["detection_configs"]["c3"]["c3"])  # before the run is reserved
     if args.rehearse:
         return frozen
     if git["dirty"]:

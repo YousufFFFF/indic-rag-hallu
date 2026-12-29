@@ -358,3 +358,24 @@ def test_main_writes_then_checks(tmp_path, capsys):
 def test_readme_has_one_place_for_the_block():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     mt.replace_block(readme, "x\n", mt.M1_POOLED_BEGIN, mt.M1_POOLED_END)
+
+
+def test_the_weights_of_the_fine_tuned_aligner_are_compared_between_languages():
+    """D-082: every system with C3 in its name is held to the C3 model and config."""
+    run = {
+        "models": {"nli": 1, "c3": {"id": "run", "revision": "a"}},
+        "detection": {"c3": {"x": 1}},
+    }
+    det = {"detection_val": {n: {} for n in ("ours", "ours_c3", "ours_c2_c3_guard")}}
+    for name in ("ours_c3", "ours_c2_c3_guard"):
+        settings = pv.system_settings(name, det, run)
+        assert settings["models"] == {"c3": {"id": "run", "revision": "a"}}
+        assert settings["config"] == {"x": 1}
+    assert pv.system_settings("ours", det, run)["models"] == {}
+
+
+def test_the_all_languages_table_says_what_favours_the_fine_tuned_aligner(tmp_path):
+    for lang, rows in DATA.items():
+        make_run(tmp_path, lang, rows, systems=("ours", "ours_c2_c3"))
+    block = mt.render_languages(pool(tmp_path))
+    assert mt.M1_SYSTEMS["ours_c2_c3"] in block and block.count(mt.C3_NOTE) == 1

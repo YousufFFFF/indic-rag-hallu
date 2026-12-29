@@ -110,7 +110,9 @@ def system_settings(name: str, summary: dict, run: dict) -> dict[str, Any]:
     language has its own (D-032)."""
     system = summary["detection_val"][name]
     scoring = system.get("scoring", {})
-    prefix = name.split("_")[0]  # b2_lettucedetect -> b2; run models are b2, b5_aligner, ...
+    parts = name.split("_")
+    # b2_lettucedetect -> b2 (run models are b2, b5_aligner, ...); ours_c2_c3 -> c3 (D-082)
+    prefix = "c3" if "c3" in parts else parts[0]
     return {
         "models": {k: v for k, v in run["models"].items() if k.split("_")[0] == prefix},
         "config": run["detection"].get(prefix),

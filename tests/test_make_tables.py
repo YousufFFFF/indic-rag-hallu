@@ -227,6 +227,9 @@ def test_guard_results_carry_their_limits_and_others_do_not():
     without = mt._detection_tables({"detection_val": {"ours_c2": det}}, ())
     assert mt.GUARD_NOTE in with_guard and mt.GUARD_NOTE not in without
     assert "romanisation" in mt.GUARD_NOTE and "copied" in mt.GUARD_NOTE
+    assert mt.C3_NOTE not in with_guard
+    with_c3 = mt._detection_tables({"detection_val": {"ours_c2_c3_guard": det}}, ())
+    assert mt.C3_NOTE in with_c3 and mt.GUARD_NOTE in with_c3
 
 
 def test_offtopic_table_reports_flagged_share_and_guard_thresholds():
