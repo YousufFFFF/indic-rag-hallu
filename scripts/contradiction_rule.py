@@ -306,7 +306,8 @@ def threshold(claims: Sequence[dict], rule: str, grid: Sequence[float]) -> tuple
                 "balanced_accuracy": (recall + 1 - false) / 2,
             }
         )
-    best = max(table, key=lambda x: (x["balanced_accuracy"], x["threshold"]))
+    # 12 decimals: float noise must not break a tie, and no real difference is that small
+    best = max(table, key=lambda x: (round(x["balanced_accuracy"], 12), x["threshold"]))
     return best["threshold"], table
 
 

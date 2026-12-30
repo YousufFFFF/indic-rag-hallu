@@ -107,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
         results = {}
         for scope in SCOPES:
             records = [rescope(r, scope, th) for r in stored]
-            res = evaluate(records, objective, args.folds)
+            res = evaluate(records, objective, args.folds, contradict=th.contradict)
             decided = res.pop("_decided")
             res["faithful_with_typed_mismatch"] = faithful_flags(decided["cross_validated"])
             results[scope] = res

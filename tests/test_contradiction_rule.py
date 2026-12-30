@@ -86,6 +86,21 @@ def test_each_rule_reads_its_own_contradiction():
     assert cr.candidate_scores(row) == {"entailing": 0.1, "linked": 0.8, "any": 0.95}
 
 
+def test_passages_with_equal_overlap_are_told_apart_by_entailment():
+    def cell(pid, entail, contradict, highest):
+        return PassageScores(
+            passage_id=pid,
+            entail=entail,
+            neutral=1 - entail - contradict,
+            contradict=contradict,
+            max_contradict=highest,
+            overlap=0.5,
+        )
+
+    row = [cell("a", 0.2, 0.1, 0.15), cell("b", 0.1, 0.8, 0.9)]  # CodeRabbit's case on #191
+    assert cr.candidate_scores(row) == {"entailing": 0.8, "linked": 0.15, "any": 0.9}
+
+
 class ByWindow:
     """An unrelated window entails slightly more than the one that contradicts the claim."""
 
@@ -165,6 +180,19 @@ def test_the_threshold_is_chosen_before_rounding():
     for lang in ("bn", "mr", "ta", "te", "kn", "ml", "gu", "pa"):
         data += claims(lang, "conflict", 1, 0) + claims(lang, "baseless", 1, 0)
     assert cr.threshold(data, "any", [0.2, 0.4])[0] == 0.2
+
+
+def test_float_noise_does_not_break_a_tie():
+    """(0.5 + 1 - 0.3) / 2 and (0.4 + 1 - 0.2) / 2 are both 0.6; the higher threshold wins."""
+
+    def claims(rel, scores):
+        return [{"lang": "hi", "relation": rel, "scores": {"any": s}} for s in scores]
+
+    data = claims("conflict", [0.5] * 4 + [0.3] + [0.1] * 5)
+    data += claims("baseless", [0.5] * 2 + [0.3] + [0.1] * 7)
+    best, table = cr.threshold(data, "any", [0.2, 0.4])
+    assert [t["balanced_accuracy"] for t in table] == [pytest.approx(0.6)] * 2
+    assert best == 0.4
 
 
 @pytest.fixture
