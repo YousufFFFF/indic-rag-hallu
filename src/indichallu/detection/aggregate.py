@@ -119,7 +119,7 @@ def decide(
     :func:`tune.redecide` passes them back in unchanged.
 
     ``scores`` of the claim are those of the passage that decided the verdict, whatever
-    passage the claim links to (:func:`link`): AUROC reads them.
+    passage the claim links to (:func:`link`). AUROC reads ``passage_scores`` (D-083).
     """
     if not scores:
         raise ValueError("a claim needs scores against at least one passage")

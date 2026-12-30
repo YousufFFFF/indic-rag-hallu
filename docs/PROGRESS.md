@@ -10,6 +10,7 @@ Dated log of what was done, what broke, and what's next. Newest first.
 
 - **Looking for contradictions in every window does not help, so the rule stays (T64, D-083).** The rule for choosing was committed before any score. On 815 claims of translated RAGTruth val that people marked as conflict or baseless, neither candidate beats the current rule (mean macro AUROC 0.567 now, 0.539 and 0.559 for the candidates; `results/m1/contradiction_rule.json`).
 - **The contradiction threshold is no longer tuned on the pilots.** The objective counts UNSUPPORTED and CONTRADICTED alike, so tuning had always returned the first value of the grid, 0.05. It is now 0.35 for the off-the-shelf aligner and 0.20 for C3, chosen on the same claims.
+- **AUROC no longer depends on that threshold (D-083).** A claim's score is 1 minus its highest entailment over all passages. On the stored Hindi val run this raises ours from 0.668 to 0.689 and B1 from 0.603 to 0.638; ours + C2 stays at 0.945.
 
 **Learned**
 

@@ -100,7 +100,9 @@ def draw(claims: Sequence[dict], baseless: int, seed: int) -> list[dict]:
 
 
 def candidate_scores(row: Sequence[PassageScores]) -> dict[str, float]:
-    """The contradiction each rule reads for one claim, from its row of the score matrix."""
+    """The contradiction each rule reads for one claim, from its row of the score matrix. The
+    linked passage is needed before there is a verdict, so passages with the same word overlap
+    are told apart by entailment, as for a claim that is not CONTRADICTED (D-083)."""
     deciding = max(row, key=lambda s: s.entail)
     linked = link(row, deciding, Verdict.UNSUPPORTED)
     return {
@@ -122,7 +124,9 @@ def score(cfg: dict, aligner: str, results_root: Path) -> Path:
     if aligner != "off_the_shelf":
         c3 = load_detection_config(aligner)["c3"]
         det, model = with_checkpoint(det, find_checkpoint(c3)), checkpoint_id(c3)
-    config = {**cfg, "aligner": aligner}
+    shared = {k: v for k, v in det["nli"].items() if k not in ("model_id", "revision", "licence")}
+    detector = {"nli": shared, "normalize": det["normalize"], "link": det["link"]}
+    config = {**cfg, "aligner": aligner, "detector": detector}
     name = f"contradiction-{aligner}".replace("_", "-")
     with start_run(config, name=name, results_root=results_root, require_clean=True) as run:
         run.add_model("aligner", model["model_id"], revision=model["revision"])
@@ -202,8 +206,18 @@ def macro_auroc(claims: Sequence[dict], rule: str) -> float | None:
 
 
 def interval(values: Sequence[float], confidence: float) -> list[float]:
+    """Unrounded: the decision reads it. :func:`rounded` is for the file."""
     tail = (1 - confidence) / 2
-    return [round(float(np.quantile(values, q)), 4) for q in (tail, 1 - tail)]
+    return [float(np.quantile(values, q)) for q in (tail, 1 - tail)]
+
+
+def rounded(x):
+    """``x`` with every float in it to 4 decimals."""
+    if isinstance(x, dict):
+        return {k: rounded(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [rounded(v) for v in x]
+    return round(x, 4) if isinstance(x, float) else x
 
 
 def bootstrap(runs: dict[str, list[dict]], cfg: dict) -> dict:
@@ -287,9 +301,9 @@ def threshold(claims: Sequence[dict], rule: str, grid: Sequence[float]) -> tuple
         table.append(
             {
                 "threshold": t,
-                "conflict_contradicted": round(recall, 4),
-                "baseless_contradicted": round(false, 4),
-                "balanced_accuracy": round((recall + 1 - false) / 2, 4),
+                "conflict_contradicted": recall,
+                "baseless_contradicted": false,
+                "balanced_accuracy": (recall + 1 - false) / 2,
             }
         )
     best = max(table, key=lambda x: (x["balanced_accuracy"], x["threshold"]))
@@ -298,11 +312,12 @@ def threshold(claims: Sequence[dict], rule: str, grid: Sequence[float]) -> tuple
 
 def result(cfg: dict, folders: Sequence[Path]) -> dict:
     """The outcome, from one finished run per aligner made with the committed settings."""
-    runs, sources = {}, {}
+    runs, sources, settings = {}, {}, []
     for folder in folders:
         meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
         used = yaml.safe_load((folder / "config.yaml").read_text(encoding="utf-8"))
         aligner = used.pop("aligner")
+        settings.append((meta["git"]["commit"], used.pop("detector", None)))
         if used != cfg:
             raise SystemExit(f"{folder.name} was made with other settings than {CONFIG.name}")
         if meta["status"] != "completed" or meta["git"]["dirty"]:
@@ -316,6 +331,8 @@ def result(cfg: dict, folders: Sequence[Path]) -> dict:
         }
     if sorted(runs) != sorted(cfg["aligners"]) or len(folders) != len(runs):
         raise SystemExit(f"one run per aligner is needed: {cfg['aligners']}")
+    if any(s != settings[0] for s in settings):  # windows, normalisation, claims, link
+        raise SystemExit("the runs were not made with the same code and detector settings")
     keys = [[(c["id"], c["start"], c["relation"]) for c in claims] for claims in runs.values()]
     if any(k != keys[0] for k in keys):
         raise SystemExit("the runs did not score the same claims")
@@ -341,13 +358,10 @@ def result(cfg: dict, folders: Sequence[Path]) -> dict:
         "resamples_redrawn": boot["redrawn"],
         "macro_auroc": {
             "mean_over_aligners": {
-                r: {"value": round(means[r], 4), "ci": interval(mean_draws[r], conf)} for r in RULES
+                r: {"value": means[r], "ci": interval(mean_draws[r], conf)} for r in RULES
             },
             **{
-                n: {
-                    r: {"value": round(point[n][r], 4), "ci": interval(draws[n, r], conf)}
-                    for r in RULES
-                }
+                n: {r: {"value": point[n][r], "ci": interval(draws[n, r], conf)} for r in RULES}
                 for n in runs
             },
         },
@@ -361,7 +375,7 @@ def result(cfg: dict, folders: Sequence[Path]) -> dict:
         for rule in dict.fromkeys(("entailing", chosen)):
             t, table = threshold(claims, rule, cfg["thresholds"])
             out["thresholds"][n][rule] = {"chosen": t, "grid": table}
-    return out
+    return rounded(out)
 
 
 def main(argv: list[str] | None = None) -> int:

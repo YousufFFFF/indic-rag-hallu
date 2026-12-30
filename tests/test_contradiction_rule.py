@@ -152,6 +152,21 @@ def test_a_fast_auroc_and_the_plain_one_agree():
     assert draws["x", "linked"] == [1.0] * 3
 
 
+def test_the_threshold_is_chosen_before_rounding():
+    """Two balanced accuracies that are equal to 4 decimals are not a tie (CodeRabbit on #191)."""
+
+    def claims(lang, rel, n, high):
+        return [
+            {"lang": lang, "relation": rel, "scores": {"any": 0.3 if i < high else 0.1}}
+            for i in range(n)
+        ]
+
+    data = claims("hi", "conflict", 29, 15) + claims("hi", "baseless", 60, 31)
+    for lang in ("bn", "mr", "ta", "te", "kn", "ml", "gu", "pa"):
+        data += claims(lang, "conflict", 1, 0) + claims(lang, "baseless", 1, 0)
+    assert cr.threshold(data, "any", [0.2, 0.4])[0] == 0.2
+
+
 @pytest.fixture
 def runs(tmp_path):
     cfg = cr.load_config()
@@ -208,6 +223,9 @@ def test_the_result_refuses_unfit_runs(runs):
         cr.result({**cfg, "seed": 14}, [a, b])
     b = write(cfg["aligners"][1], rows("linked")[1:])
     with pytest.raises(SystemExit, match="same claims"):
+        cr.result(cfg, [a, b])
+    b = write(cfg["aligners"][1], rows("linked"), git={"dirty": False, "commit": "other"})
+    with pytest.raises(SystemExit, match="same code"):
         cr.result(cfg, [a, b])
     b = write(cfg["aligners"][1], rows("linked"), status="failed")
     with pytest.raises(SystemExit, match="finished run"):
