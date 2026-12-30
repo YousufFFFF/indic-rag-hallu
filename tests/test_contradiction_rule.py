@@ -179,6 +179,26 @@ def test_the_result_applies_the_rule_and_tunes_a_threshold_per_aligner(runs):
         assert out["thresholds"][name]["linked"]["chosen"] == 0.9
 
 
+def test_the_configs_hold_the_committed_outcome():
+    out = json.loads((ROOT / "results/m1/contradiction_rule.json").read_text("utf-8"))
+    assert out["config"] == cr.load_config()
+    assert (
+        out["chosen"]
+        == cr.choose_rule(
+            {r: v["value"] for r, v in out["macro_auroc"]["mean_over_aligners"].items()},
+            out["differences_ci"],
+        )[0]
+    )
+    chosen = {n: t[out["chosen"]]["chosen"] for n, t in out["thresholds"].items()}
+    configs = {
+        n: yaml.safe_load((ROOT / f"configs/detection/{n}.yaml").read_text("utf-8"))
+        for n in ("m1", "m1_entity", "c3_muril")
+    }
+    assert configs["c3_muril"]["c3"]["contradict"] == chosen["c3_muril"]
+    for name in ("m1", "m1_entity"):
+        assert configs[name]["thresholds"]["contradict"] == chosen["off_the_shelf"]
+
+
 def test_the_result_refuses_unfit_runs(runs):
     cfg, write = runs
     a, b = (write(x, rows("linked")) for x in cfg["aligners"])

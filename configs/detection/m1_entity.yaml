@@ -15,7 +15,9 @@ normalize:                     # premise and hypothesis both go through this
   ascii_digits: true
 thresholds:
   entail: 0.5                  # claim SUPPORTED if max entailment over passages >= this
-  contradict: 0.5              # else CONTRADICTED if max contradiction >= this
+  contradict: 0.35             # else CONTRADICTED if max contradiction >= this. Chosen on
+                               # translated RAGTruth val for this NLI model and used as it is:
+                               # tuning on the pilots cannot choose it (D-083)
 link: overlap                  # a claim links to the passage that shares the most of its words
                                # (D-081); needs the IDF table; verdicts do not depend on it
 typed:

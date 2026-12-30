@@ -212,8 +212,12 @@ def test_the_m1_config_turns_the_typed_verifiers_on_and_m0_does_not():
     assert "typed" not in m0
     assert m1["typed"] == {"verifiers": ["numeric", "temporal"], "scope": "all"}  # D-033
     assert m1["link"] == "overlap" and "link" not in m0  # D-081; no effect on verdicts
-    # same NLI, same thresholds
-    assert {k: v for k, v in m1.items() if k not in ("typed", "link")} == m0
+    assert m1["thresholds"] == {**m0["thresholds"], "contradict": 0.35}  # D-083
+    # same NLI, same normalisation
+    differ = ("typed", "link", "thresholds")
+    assert {k: v for k, v in m1.items() if k not in differ} == {
+        k: v for k, v in m0.items() if k not in differ
+    }
     with pytest.raises(ValueError, match="IDF table"):
         Detector.from_config(m1, "hi", nli=EntailAll())
     det = Detector.from_config(m1, "hi", nli=EntailAll(), overlap_idf=IdfTable({}, 1))

@@ -4,6 +4,23 @@ Dated log of what was done, what broke, and what's next. Newest first.
 
 ---
 
+## 2026-12-31
+
+**Done**
+
+- **Looking for contradictions in every window does not help, so the rule stays (T64, D-083).** The rule for choosing was committed before any score. On 815 claims of translated RAGTruth val that people marked as conflict or baseless, neither candidate beats the current rule (mean macro AUROC 0.567 now, 0.539 and 0.559 for the candidates; `results/m1/contradiction_rule.json`).
+- **The contradiction threshold is no longer tuned on the pilots.** The objective counts UNSUPPORTED and CONTRADICTED alike, so tuning had always returned the first value of the grid, 0.05. It is now 0.35 for the off-the-shelf aligner and 0.20 for C3, chosen on the same claims.
+
+**Learned**
+
+- Both aligners are close to chance at telling a contradiction from an invented detail in natural errors. The verdict to rely on is SUPPORTED or not; T71 measures the finer distinction on the human labels.
+
+**Next**
+
+- The val runs of T64 in all nine languages on Kaggle.
+
+---
+
 ## 2026-12-30
 
 **Done**

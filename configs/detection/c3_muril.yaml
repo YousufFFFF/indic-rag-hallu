@@ -1,7 +1,7 @@
 # C3 (T63, DECISIONS D-053, D-082): the aligner fine-tuned on Indic NLI and claim-evidence
 # pairs, in the place of the off-the-shelf NLI model. Used with
-# `scripts/run_val_eval.py --detection m1 --c3 c3_muril`. Only the weights change: windows,
-# max_length, normalisation, typed checks and link rule are those of the --detection config.
+# `scripts/run_val_eval.py --detection m1 --c3 c3_muril`. Only the weights and their
+# contradiction threshold change: windows, max_length, normalisation, typed checks and link rule are those of the --detection config.
 #
 # The checkpoint is private until the release. It is looked for in `models/aligner/<run_id>/`,
 # then in the folder of the environment variable INDICHALLU_ALIGNERS (Kaggle), and is used only
@@ -12,6 +12,8 @@ c3:
   base_model: google/muril-base-cased
   base_revision: afd9f36c7923d54e97903922ff1b260d091d202f
   licence: CC BY-NC 4.0        # trained on IndicXNLI (D-053)
+  contradict: 0.20             # this aligner's own contradiction threshold (D-083); replaces
+                               # thresholds.contradict of the --detection config
   files:
     config.json: ed34f920c904faf7f6012286b2572cff38646c0a079cc74dbfc45ecd2d392703
     model.safetensors: 89f92b8ac60e4ad59061d45e0d511f27f7a5cdf2e606f0d0b88bd2098ee76805
