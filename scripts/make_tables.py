@@ -24,6 +24,7 @@ import argparse
 import hashlib
 import json
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,9 +162,25 @@ C3_NOTE = (
 )
 
 
-def has_c3(det: dict) -> bool:
+def has_c3(names: Iterable[str]) -> bool:
     """Whether a system with the fine-tuned aligner is among the results."""
-    return any("c3" in name.split("_") for name in det)
+    return any("c3" in name.split("_") for name in names)
+
+
+def c3_note(val: dict) -> str:
+    """``C3_NOTE`` and the checkpoint behind the C3 rows, from a val summary (``nli_c3``) or
+    from the pooled file (the settings every language shares)."""
+    info = val.get("nli_c3")
+    if info is None:
+        c3 = [s.get("settings", {}) for n, s in val["detection_val"].items() if has_c3([n])]
+        model = next((s["models"]["c3"] for s in c3 if "c3" in s.get("models", {})), None)
+        info = model and {"model_id": model["id"], "revision": model["revision"]}
+    if not info:
+        return C3_NOTE
+    return (
+        f"{C3_NOTE} Checkpoint: training run `{info['model_id']}`, weights SHA-256 "
+        f"`{info['revision'][:12]}`."
+    )
 
 
 def block_name(system: dict) -> str:
@@ -235,7 +252,7 @@ def _detection_tables(val: dict, types: tuple[str, ...], labels: dict | None = N
     if {"ours_c2_guard", "ours_c2_c3_guard"} & set(det):
         lines += ["", GUARD_NOTE]
     if has_c3(det):
-        lines += ["", C3_NOTE]
+        lines += ["", c3_note(val)]
     return lines
 
 
@@ -609,7 +626,7 @@ def render_languages(pooled: dict) -> str:
         if set(off["languages"]) != set(langs):
             lines += ["", f"Off-topic evidence was run for: {', '.join(off['languages'])}."]
     if has_c3(det):
-        lines += ["", C3_NOTE]
+        lines += ["", c3_note(pooled)]
     return "\n".join(lines) + "\n"
 
 

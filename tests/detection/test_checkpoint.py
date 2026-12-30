@@ -58,6 +58,14 @@ def test_an_unpinned_file_is_refused(folders):
         checkpoint.find_checkpoint(pinned())
 
 
+def test_the_model_card_may_be_in_the_folder(folders):
+    """Review of #189: make_model_card.py writes README.md next to the weights."""
+    folder = fill(folders / "models" / RUN)
+    for name in checkpoint.IGNORED:
+        (folder / name).write_bytes(b"x")
+    assert checkpoint.find_checkpoint(pinned()) == folder
+
+
 def test_a_missing_file_or_an_empty_pin_is_refused(folders):
     (fill(folders / "models" / RUN) / "config.json").unlink()
     with pytest.raises(ValueError, match="no checkpoint"):
