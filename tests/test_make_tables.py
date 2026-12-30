@@ -227,6 +227,24 @@ def test_guard_results_carry_their_limits_and_others_do_not():
     without = mt._detection_tables({"detection_val": {"ours_c2": det}}, ())
     assert mt.GUARD_NOTE in with_guard and mt.GUARD_NOTE not in without
     assert "romanisation" in mt.GUARD_NOTE and "copied" in mt.GUARD_NOTE
+    assert mt.C3_NOTE not in with_guard
+    with_c3 = mt._detection_tables({"detection_val": {"ours_c2_c3_guard": det}}, ())
+    assert mt.C3_NOTE in with_c3 and mt.GUARD_NOTE in with_c3
+
+
+def test_the_c3_note_names_the_checkpoint_of_a_val_run_and_of_the_pooled_file():
+    model = {"id": "run-1", "revision": "abcdef0123456789"}
+    val = {"nli_c3": {"model_id": "run-1", "revision": model["revision"]}, "detection_val": {}}
+    pooled = {
+        "detection_val": {
+            "ours": {"settings": {"models": {}}},
+            "ours_c3": {"settings": {"models": {"c3": model}}},
+        }
+    }
+    for source in (val, pooled):
+        note = mt.c3_note(source)
+        assert note.startswith(mt.C3_NOTE) and "`run-1`" in note and "`abcdef012345`" in note
+    assert mt.c3_note({"detection_val": {"ours_c3": {}}}) == mt.C3_NOTE
 
 
 def test_offtopic_table_reports_flagged_share_and_guard_thresholds():

@@ -402,3 +402,67 @@ def test_speed_summarises_timed_records_only():
         "max_prompt_tokens": 100,
     }
     assert rve.speed([])["mean_seconds"] is None
+
+
+def test_the_fine_tuned_aligner_scores_the_same_claims_as_ours(monkeypatch, tmp_path):
+    """D-082: --c3 adds ours + C3 (no typed results), + C2 and + C2 + guard, from its own model."""
+    records = pilot(30)
+    fake_main(monkeypatch, tmp_path, [], records)
+
+    class EntailNone:
+        def predict(self, pairs):
+            return np.array([[0.1, 0.8, 0.1] for _ in pairs])
+
+    folder = tmp_path / "checkpoint"
+    monkeypatch.setattr(rve, "find_checkpoint", lambda _: folder)
+    monkeypatch.setattr(
+        rve,
+        "load_nli",
+        lambda cfg: EntailNone() if cfg["nli"]["model_id"] == str(folder) else EntailAll(),
+    )
+    fake, seen = rve.evaluate, []
+
+    def evaluate(rs, *args, offtopic=None, **kwargs):
+        seen.append((rs, offtopic))
+        return fake(rs)
+
+    monkeypatch.setattr(rve, "evaluate", evaluate)
+    monkeypatch.setattr(
+        rve, "offtopic_report", lambda rs, *_: ({"cross_validated": {"pooled": len(rs)}}, [])
+    )
+    assert rve.main(["--k", "1", "--guard", "--c3", "c3_muril"]) == 0
+    summary = json.loads((tmp_path / "m1" / "val_hi.json").read_text(encoding="utf-8"))
+    names = ["ours_c2", "ours", "b1_sentence_nli", "ours_c2_guard"]
+    names += ["ours_c2_c3", "ours_c3", "ours_c2_c3_guard"]
+    assert set(summary["detection_val"]) == set(summary["offtopic"]["systems"]) == set(names)
+    by_name = dict(zip(names, seen, strict=True))
+    for name, (rs, offtopic) in by_name.items():
+        claims = [c for r in rs for c in r.claims]
+        assert {c.scores.entail for c in claims} == {0.1 if "c3" in name else 0.9}
+        assert any(c.typed_spans for c in claims) == ("c2" in name)
+        assert (offtopic is not None) == name.endswith("guard")
+        if name != "b1_sentence_nli":
+            assert [[(c.start, c.end) for c in r.claims] for r in rs] == [
+                [(c.start, c.end) for c in r.claims] for r in by_name["ours_c2"][0]
+            ]
+    c3 = rve.load_detection_config("c3_muril")["c3"]
+    weights = c3["files"]["model.safetensors"]
+    assert summary["setup"]["models"]["c3"] == {"id": c3["run_id"], "revision": weights}
+    assert summary["setup"]["detection_configs"]["c3"] == {"c3": c3}
+    info = summary["nli_c3"]
+    assert (info["model_id"], info["revision"]) == (c3["run_id"], weights)
+    assert str(tmp_path) not in json.dumps(summary)  # no local path in a committed file
+
+
+def test_a_missing_checkpoint_stops_before_the_run(monkeypatch, tmp_path, capsys):
+    events = []
+    fake_main(monkeypatch, tmp_path, events, pilot())
+
+    def missing(_):
+        raise ValueError("no checkpoint of run-1")
+
+    monkeypatch.setattr(rve, "find_checkpoint", missing)
+    with pytest.raises(SystemExit):
+        rve.main(["--k", "1", "--c3", "c3_muril"])
+    assert "no checkpoint of run-1" in capsys.readouterr().err
+    assert events == [] and not (tmp_path / "runs").exists()

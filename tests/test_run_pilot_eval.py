@@ -72,4 +72,8 @@ def test_the_pilot_runs_with_either_link_rule(tmp_path, monkeypatch, detection):
     for system in ("ours", "b1_sentence_nli"):
         (r,) = read_jsonl(run / f"{system}.test.jsonl")
         assert (r.claims[0].passage_scores[0].overlap is None) == (detection == "m0")
-    assert json.loads((tmp_path / "pilot.json").read_text("utf-8"))["run_id"] == run.name
+    summary = tmp_path / "pilot.json"
+    if detection == "m0":
+        assert json.loads(summary.read_text("utf-8"))["run_id"] == run.name
+    else:  # the M0 results in the README come from this file (review of #187)
+        assert not summary.exists() and (run / "summary.json").exists()

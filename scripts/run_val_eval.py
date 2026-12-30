@@ -5,6 +5,9 @@ Optional baselines on the same pilot records: ``--b2`` (LettuceDetect v2 zero-sh
 entropy and CCP, thresholds tuned like ours, D-031) and ``--b5`` (translate-test with
 IndicTrans2, D-036).
 
+``--c3`` adds the fine-tuned aligner (C3; T63, D-053, D-082) on the same claims: **ours + C3**
+(no typed verifiers) and **ours + C2 + C3**, and with ``--guard`` the latter with the guard.
+
 ``--guard`` adds the evidence-overlap guard (T65, D-038): IDF from the TRAIN passages, the
 off-topic set (every pilot answer with another question's passages, :mod:`eval.offtopic`),
 the guard threshold by D-038's rule, the system **ours + C2 + guard** on the pilot, and the
@@ -56,6 +59,7 @@ from indichallu.detection.baselines.uncertainty import B4Stats, TeacherForcer, c
 from indichallu.detection.baselines.uncertainty import cross_validated as b4_cross_validated
 from indichallu.detection.baselines.uncertainty import decide as b4_decide
 from indichallu.detection.baselines.uncertainty import tune_threshold as b4_tune
+from indichallu.detection.checkpoint import checkpoint_id, find_checkpoint, with_checkpoint
 from indichallu.detection.detector import (
     Detector,
     b1_claims,
@@ -337,6 +341,27 @@ def retrieve(ds, split, which: Split, emb_cfg, k: int):
     return questions, hits, retrieval
 
 
+def score_c3(
+    run,
+    det_cfg: dict,
+    c3_cfg: dict,
+    folder,
+    lang: str,
+    record_sets: Sequence[Sequence[Record]],
+    refusals: str,
+    ner=None,
+    idf: IdfTable | None = None,
+) -> tuple[list[list[Record]], dict]:
+    """``ours + C2`` with the fine-tuned aligner (C3, D-082): each set of records scored, and
+    what the run records about the model, which is freed on return."""
+    run.add_model("c3", c3_cfg["run_id"], revision=checkpoint_id(c3_cfg)["revision"])
+    cfg = with_checkpoint(det_cfg, folder)
+    nli = load_nli(cfg)
+    detector = Detector.from_config(cfg, lang, nli=nli, refusals=refusals, ner=ner, overlap_idf=idf)
+    scored = [[detector.detect(r) for r in records] for records in record_sets]
+    return scored, {**nli_record(cfg, nli), **checkpoint_id(c3_cfg)}
+
+
 def b5_translator(run, b5_cfg: dict, records: Sequence[Record], lang: str, seed: int):
     """B5's translator, with every text of ``records`` translated or cached."""
     tcfg = b5_cfg["translator"]
@@ -562,6 +587,12 @@ def main(argv: list[str] | None = None) -> int:
         "(T60, D-036); needs scripts/setup_translate_env.sh first",
     )
     p.add_argument(
+        "--c3",
+        default=None,
+        help="also run ours with the fine-tuned aligner of configs/detection/<name>.yaml "
+        "(T63, D-082); its private checkpoint must be in models/aligner/ or INDICHALLU_ALIGNERS",
+    )
+    p.add_argument(
         "--guard",
         action="store_true",
         help="also evaluate the evidence-overlap guard on the pilot and an off-topic set "
@@ -591,6 +622,12 @@ def main(argv: list[str] | None = None) -> int:
     if not (det_cfg.get("typed") or {}).get("verifiers"):
         p.error(f"--detection {args.detection} has no typed verifiers; ours + C2 needs them")
     plain_cfg = {k: v for k, v in det_cfg.items() if k != "typed"}
+    if args.c3:  # before any work: a missing or wrong checkpoint fails at once
+        c3_cfg = load_detection_config(args.c3)["c3"]
+        try:
+            c3_folder = find_checkpoint(c3_cfg)
+        except ValueError as err:
+            p.error(str(err))
 
     run_name = "m1-val" if args.smoke is None else "m1-val-smoke"
     with start_run(config, name=run_name, require_clean=args.require_clean) as run:
@@ -598,7 +635,7 @@ def main(argv: list[str] | None = None) -> int:
         # the configs' content, not only their names: scripts/pool_val.py compares it (D-065)
         run.meta["detection_configs"] = {
             key: load_detection_config(name)
-            for key in ("detection", "b2", "b3", "b4", "b5")
+            for key in ("detection", "c3", "b2", "b3", "b4", "b5")
             if (name := getattr(args, key))
         }
         dataset = load_pinned_dataset()
@@ -691,6 +728,20 @@ def main(argv: list[str] | None = None) -> int:
             systems["ours_c2_guard"] = scored_c2
             guard_offtopic["ours_c2_guard"] = off_c2
             print("guard threshold (D-038, in-sample):", tau, flush=True)
+        c3_info = None
+        if args.c3:  # the same claims and evidence, scored by the fine-tuned aligner (D-082)
+            sets = [pilot, offtopic] if args.guard else [pilot]
+            (scored_c3, *off_c3), c3_info = score_c3(
+                run, det_cfg, c3_cfg, c3_folder, ds.lang, sets, protocol.refusals, ner, idf
+            )
+            systems["ours_c2_c3"] = scored_c3
+            systems["ours_c3"] = [strip_typed(r, start_th) for r in scored_c3]
+            if args.guard:
+                off_scored["ours_c2_c3"] = off_c3[0]
+                off_scored["ours_c3"] = [strip_typed(r, start_th) for r in off_c3[0]]
+                off_scored["ours_c2_c3_guard"] = off_c3[0]
+                systems["ours_c2_c3_guard"] = scored_c3
+                guard_offtopic["ours_c2_c3_guard"] = off_c3[0]
 
         # 4. thresholds and metrics
         results = {}
@@ -870,6 +921,8 @@ def main(argv: list[str] | None = None) -> int:
             "flag_everything": by_language(answered(pilot), flag_everything),
             "detection_val": results,
         }
+        if c3_info:
+            summary["nli_c3"] = c3_info
         if args.guard:
             summary["guard"] = guard
             summary["offtopic"] = off_results

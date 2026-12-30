@@ -31,6 +31,8 @@ SYSTEMS = (
     "ours_c2_guard",
     "ours",
     "ours_c3",
+    "ours_c2_c3",
+    "ours_c2_c3_guard",
     "b1_sentence_nli",
     "b2_lettucedetect",
     "b3_judge",

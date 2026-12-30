@@ -24,6 +24,7 @@ import argparse
 import hashlib
 import json
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,6 +56,9 @@ M1_SYSTEMS = {
     "ours_c2": "Ours + C2 (claims → NLI + typed number/date checks)",
     "ours_c2_guard": "Ours + C2 + evidence-overlap guard (T65)",
     "ours": "Ours (claims → NLI)",
+    "ours_c2_c3": "Ours + C2 + C3 (typed checks and the fine-tuned aligner)",
+    "ours_c2_c3_guard": "Ours + C2 + C3 + evidence-overlap guard (T65)",
+    "ours_c3": "Ours + C3 (the fine-tuned aligner in the place of the NLI model)",
     "b1_sentence_nli": "B1 sentence-level NLI",
     "b2_lettucedetect": "B2 LettuceDetect v2 mmBERT (zero-shot)",
     "b3_judge": "B3 LLM judge: Gemma 3 12B (zero-shot)",
@@ -151,6 +155,32 @@ GUARD_NOTE = (
     'Latin text (no romanisation, so "ISRO" does not match "इसरो"); and the off-topic '
     "pairs are presumed unsupported, but a few may share a topic with the answer."
 )
+C3_NOTE = (
+    "C3 (T63, D-053, D-082): its training pairs contain number and date errors made by the same "
+    "injection code as the synthetic val answers (from other passages), so results on those "
+    "errors favour it over the systems that never saw them."
+)
+
+
+def has_c3(names: Iterable[str]) -> bool:
+    """Whether a system with the fine-tuned aligner is among the results."""
+    return any("c3" in name.split("_") for name in names)
+
+
+def c3_note(val: dict) -> str:
+    """``C3_NOTE`` and the checkpoint behind the C3 rows, from a val summary (``nli_c3``) or
+    from the pooled file (the settings every language shares)."""
+    info = val.get("nli_c3")
+    if info is None:
+        c3 = [s.get("settings", {}) for n, s in val["detection_val"].items() if has_c3([n])]
+        model = next((s["models"]["c3"] for s in c3 if "c3" in s.get("models", {})), None)
+        info = model and {"model_id": model["id"], "revision": model["revision"]}
+    if not info:
+        return C3_NOTE
+    return (
+        f"{C3_NOTE} Checkpoint: training run `{info['model_id']}`, weights SHA-256 "
+        f"`{info['revision'][:12]}`."
+    )
 
 
 def block_name(system: dict) -> str:
@@ -219,8 +249,10 @@ def _detection_tables(val: dict, types: tuple[str, ...], labels: dict | None = N
         lines.append(f"| {t} | " + " | ".join(cells) + " |")
     if "offtopic" in val:
         lines += ["", *_offtopic_table(val, names)]
-    if "ours_c2_guard" in det:
+    if {"ours_c2_guard", "ours_c2_c3_guard"} & set(det):
         lines += ["", GUARD_NOTE]
+    if has_c3(det):
+        lines += ["", c3_note(val)]
     return lines
 
 
@@ -593,6 +625,8 @@ def render_languages(pooled: dict) -> str:
                 )
         if set(off["languages"]) != set(langs):
             lines += ["", f"Off-topic evidence was run for: {', '.join(off['languages'])}."]
+    if has_c3(det):
+        lines += ["", c3_note(pooled)]
     return "\n".join(lines) + "\n"
 
 

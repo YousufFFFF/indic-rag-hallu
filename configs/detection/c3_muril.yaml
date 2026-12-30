@@ -1,0 +1,19 @@
+# C3 (T63, DECISIONS D-053, D-082): the aligner fine-tuned on Indic NLI and claim-evidence
+# pairs, in the place of the off-the-shelf NLI model. Used with
+# `scripts/run_val_eval.py --detection m1 --c3 c3_muril`. Only the weights change: windows,
+# max_length, normalisation, typed checks and link rule are those of the --detection config.
+#
+# The checkpoint is private until the release. It is looked for in `models/aligner/<run_id>/`,
+# then in the folder of the environment variable INDICHALLU_ALIGNERS (Kaggle), and is used only
+# if every file below has this SHA-256 (results/m1/aligner_selection.json, `checkpoint_files`).
+c3:
+  name: muril-base
+  run_id: 20261224-071918-t63-aligner-muril-base-47ea9a8b
+  base_model: google/muril-base-cased
+  base_revision: afd9f36c7923d54e97903922ff1b260d091d202f
+  licence: CC BY-NC 4.0        # trained on IndicXNLI (D-053)
+  files:
+    config.json: ed34f920c904faf7f6012286b2572cff38646c0a079cc74dbfc45ecd2d392703
+    model.safetensors: 89f92b8ac60e4ad59061d45e0d511f27f7a5cdf2e606f0d0b88bd2098ee76805
+    tokenizer.json: 7119e8f82dde129265b9f84d0371218818a0c843504fd62b5cc072836aac6957
+    tokenizer_config.json: b76c620d0bbc6bc3ef9a15244aab0a04a535fbbad1e52c4ea9b4618aff79a314

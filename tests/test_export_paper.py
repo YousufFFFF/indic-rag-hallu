@@ -287,7 +287,7 @@ def test_refuses_a_linked_worktree_but_not_another_repository(tmp_path, monkeypa
 
 
 def test_the_zeros_of_systems_that_only_guess_a_type_are_explained():
-    assert "Ours and B1 can never predict ENTITY or LOCATION" in rendered(
+    assert "Ours, Ours + C3 and B1 can never predict ENTITY or LOCATION" in rendered(
         "span_types_val_hi_entity"
     )
 

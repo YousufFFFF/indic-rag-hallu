@@ -531,7 +531,8 @@ def test_every_system_is_required_unless_a_reason_is_given(world, capsys):
     assert "no reason" in capsys.readouterr().err
 
 
-def test_a_system_without_a_runner_stops_before_the_test_questions(world, capsys):
+def test_a_system_without_a_runner_stops_before_the_test_questions(world, monkeypatch, capsys):
+    monkeypatch.setattr(rte, "RUNNABLE", rte.RUNNABLE - {"ours_c3"})
     path = world.m1 / "val_hi.json"
     summary = json.loads(path.read_text(encoding="utf-8"))
     summary["detection_val"]["ours_c3"] = summary["detection_val"]["ours"]
@@ -633,3 +634,70 @@ def test_the_real_paths_exist_and_the_results_are_ignored():
         assert (ROOT / path).exists(), path
     assert "results/test/" in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert partial(rve.load_protocol, "final")().refusals == rve.load_protocol("m1").refusals
+
+
+def add_c3(world, monkeypatch, nli):
+    """The val results with the fine-tuned aligner (``nli`` in its place), and its config."""
+    c3 = rve.load_detection_config("c3_muril")
+    folder = str(world.tmp / "checkpoint")
+    monkeypatch.setattr(rve, "find_checkpoint", lambda _: folder)
+    monkeypatch.setattr(
+        rve,
+        "load_nli",
+        lambda cfg: nli if cfg["nli"]["model_id"] == folder else EvenNumbersEntailed(),
+    )
+    detector = rve.Detector.from_config(
+        config(), "hi", nli=nli, refusals="separate", overlap_idf=IDF
+    )
+    scored = [detector.detect(answer(i, "val")) for i in range(80)]
+    guard = Thresholds(**{**TH, "overlap": 0.3})
+    path = world.m1 / "val_hi.json"
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    decided = {
+        "ours_c2_c3": (TH, scored),
+        "ours_c2_c3_guard": ({**TH, "overlap": 0.3}, [rve.redecide(r, guard) for r in scored]),
+        "ours_c3": (TH, [rve.strip_typed(r, Thresholds(**TH)) for r in scored]),
+    }
+    for name, (th, rs) in decided.items():
+        again = [rve.redecide(r, Thresholds(**th)) for r in rs]
+        summary["detection_val"][name] = {"in_sample": {"thresholds": th, **rve.metrics(again)}}
+    summary["setup"]["config"]["c3"] = "c3_muril"
+    summary["setup"]["detection_configs"]["c3"] = c3
+    summary["setup"]["models"]["c3"] = {
+        "id": c3["c3"]["run_id"],
+        "revision": c3["c3"]["files"]["model.safetensors"],
+    }
+    rte.dump(path, summary)
+    rte.dump(world.m1 / "val_hi_entity.json", {**summary, "pilot": "entity"})
+    return [a for a in world.freeze if a.partition("=")[0] not in rte.C3_SYSTEMS]
+
+
+class OddNumbersEntailed:
+    def predict(self, pairs):
+        return np.array([[0.2, 0.7, 0.1] if "2" in b else [0.8, 0.1, 0.1] for _, b in pairs])
+
+
+def test_the_fine_tuned_aligner_repeats_its_val_numbers_and_runs(world, monkeypatch, capsys):
+    assert rte.main(add_c3(world, monkeypatch, OddNumbersEntailed())) == 0
+    assert run("--rehearse") == 0, capsys.readouterr().err
+    assert run("--final") == 0, capsys.readouterr().err
+    result = json.loads((world.test / "typed_hi.json").read_text(encoding="utf-8"))
+    assert set(rte.C3_SYSTEMS) < set(result["systems"])
+    c3 = rve.load_detection_config("c3_muril")["c3"]
+    assert result["models"]["c3"]["id"] == c3["run_id"]
+    for name in rte.C3_SYSTEMS:
+        assert result["systems"][name]["nli"]["model_id"] == c3["run_id"]
+    auroc = {k: v["response"]["pooled"]["auroc"] for k, v in result["systems"].items()}
+    assert auroc["ours_c3"] != auroc["ours"]  # scored by its own model
+
+
+def test_a_missing_checkpoint_does_not_use_up_the_test_run(world, monkeypatch, capsys):
+    assert rte.main(add_c3(world, monkeypatch, OddNumbersEntailed())) == 0
+
+    def missing(_):
+        raise ValueError("no checkpoint of run-1")
+
+    monkeypatch.setattr(rve, "find_checkpoint", missing)
+    assert run("--final") == 2
+    assert "no checkpoint of run-1" in capsys.readouterr().err
+    assert world.asked == [] and not (world.m1 / "test_ledger").exists()

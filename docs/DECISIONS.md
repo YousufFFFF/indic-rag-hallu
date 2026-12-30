@@ -922,6 +922,7 @@ Short ADR-style records of every non-obvious choice. Newest last. Each entry: co
   - **MuRIL per language:** from 0.810 (ml, pa, mr) to 0.834 (bn).
   - **The fine-tuned backbones are weaker than the reference on IndicXNLI dev,** which the reference has partly seen in training. That set plays no part in the selection.
   - **Checkpoints.** All five are kept on the maintainer's laptop (`models/aligner/`, gitignored), with the SHA-256 of every file checked against the runs. They are not yet in a second private place.
+  - **Where the full scores are.** The selection file holds the per-language selection scores and the scores per source of every run. The scores per language and per kind of pair, for each source, are in each run's own `metrics.json` (`results/runs/<run_id>/`, not in the repository).
   - **What this does not show.** These are sentence pairs from translated RAGTruth val, not answers. Whether the detector gets better is measured in T64 on val and in T71 on the human-labelled answers.
 
 ## D-054 · C4 retrieval conditions: what the generator is shown (2026-12-16, T62/T72, before any generation)
@@ -1281,7 +1282,7 @@ answers, "gold text is in the shown passages" is a stand-in for
 - **95% intervals** for F1, balanced accuracy, AUROC, span F1, token IoU and exact F1, per language and pooled: a bootstrap that resamples questions, because answers to one question are not independent.
 - **Pooling** (`pool`) recomputes every metric from the stored records, accepts only results that match the ledger and one freeze, and writes the detector and retrieval inputs of the objective 05 figures (D-075).
 - **`run_val_eval.py`** stores the setup that the freeze needs, so val runs made before today cannot be frozen; T64 makes them all again anyway (D-065). Its baseline code moved into functions that both scripts call; what it computes is unchanged.
-- **Limits.** Ours + C3 has no runner yet: it comes with the trained aligner (T63) and its val run (T64), and the script refuses to start without it. The model card's test table needs the aligner's checkpoint hash, which that step adds. The off-topic set of D-038 is not repeated on test. B4 scores the answers of all three generators with one generator's logits (D-031), so on the gold set it is a stand-in for two of them.
+- **Limits.** Ours + C3 had no runner when this was written; D-082 adds it (30 Dec). The model card's test table needs the aligner's checkpoint hash, which that step adds. The off-topic set of D-038 is not repeated on test. B4 scores the answers of all three generators with one generator's logits (D-031), so on the gold set it is a stand-in for two of them.
 
 ## D-079 · From two annotators to one gold label: disagreements and flags get a final decision (2026-12-23, T70, before any gold answer was labelled)
 
@@ -1337,3 +1338,23 @@ answers, "gold text is in the shown passages" is a stand-in for
   - The attribution analysis (`eval/attribution.py`) now reads the deciding passage and not the link, so it still shows verdicts that rest on another passage.
   - Checked on the 240 answers of the blind check: the verdict, scores and type of all 184 claims are the same, 44 links move, and the 34 judged claims link to the overlap rule's passage.
   - The IDF table is now needed for every M1 run, made from TRAIN passages as for the guard (D-038). The committed val summaries are from before the switch; T64 replaces them.
+
+## D-082 · The fine-tuned aligner in the detector: three systems, pinned by file hashes (2026-12-30, T64, before any val run with it)
+
+- **What changes.** `run_val_eval.py --c3 c3_muril` scores the claims of ours a second time with the aligner that D-053 selected. Only the weights differ: the claims, windows, `max_length`, normalisation, typed checks, link rule and tuning are those of `m1.yaml`. The difference between two systems is therefore the aligner alone.
+- **Three systems, one scoring pass:**
+
+  | System | Aligner | Typed checks (C2) | Guard |
+  |---|---|---|---|
+  | `ours_c3` | fine-tuned | no | no |
+  | `ours_c2_c3` | fine-tuned | yes | no |
+  | `ours_c2_c3_guard` | fine-tuned | yes | yes (with `--guard`) |
+
+  With `ours`, `ours_c2` and `ours_c2_guard` they show what each part adds. `ours_c2_c3` is the system CLAUDE.md §4.2 calls ours. The last two were not in the list of D-078; they are added before any val run with C3 and before any test run. Which system the paper calls "ours" is still fixed in T64, with the freeze.
+- **Pinned by hashes.** The checkpoint is private and has no Hugging Face revision. `configs/detection/c3_muril.yaml` names the training run and the SHA-256 of its four files, copied from `aligner_selection.json` (a test compares the two). `detection/checkpoint.py` looks in `models/aligner/<run_id>/`, then in `INDICHALLU_ALIGNERS` (Kaggle), and refuses a folder with other content or any further file, except the model card and system files. A run records the training run id and the hash of the weights, not a path.
+- **Fails early.** A missing checkpoint stops a val run before it starts, and the test run before the language is reserved.
+- **B1 and B4 keep the off-the-shelf NLI model.** They are baselines and must not profit from our training.
+- **Not a fair comparison on synthetic data.** C3's training pairs contain number and date errors made by the same injection code as the val and test pilot sets. The passages differ (train only), but the kind of error is the same, so a gain there partly shows that C3 knows our injections. The result tables say so. The human-labelled answers (T71) are the fair test.
+- **What to look at in T64.** CONTRADICTED verdicts, because MuRIL ranked contradictions worse than IndicBERTv2 (D-053); the off-topic answers, since C3 was trained on off-topic pairs and the guard may add less; and faithful answers that are now flagged.
+- **Found while connecting it: contradictions are lost between the windows.** A passage gets the scores of its most entailing window (D-027). For ten Hindi val answers with one injected error, the fine-tuned aligner gave a window of the gold passage P(contradiction) of 0.98 in nine, but in eight of these an unrelated window had a slightly higher P(entailment), about 0.01, and its scores were kept. Such a claim comes out UNSUPPORTED instead of CONTRADICTED. This is a look at ten answers, not a measurement. The rule is unchanged here; whether to change it is decided on its own, before the T64 val runs.
+- **Not switched yet.** The demo and `run_pipeline.py` keep the off-the-shelf aligner until T64 has decided.

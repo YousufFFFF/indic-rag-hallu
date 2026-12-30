@@ -246,8 +246,10 @@ def systems(
             notes.append(f"{short} = {full}")
     if len({short for _, short, _ in out}) < len(out):
         raise ExportError(f"{src.name}: two systems have the same short name")
-    if "ours_c2_guard" in found:
+    if {"ours_c2_guard", "ours_c2_c3_guard"} & set(found):
         notes.append(mt.GUARD_NOTE)
+    if mt.has_c3(found):
+        notes.append(mt.c3_note(src.data))
     return out, notes
 
 
@@ -332,8 +334,8 @@ UNTYPED = {
 }
 GUESSED_TYPES = (  # detection.aggregate.guess_type
     "Without a typed check the type is only guessed: TEMPORAL from a year, month or era word, "
-    "NUMERICAL from other digits. So Ours and B1 can never predict ENTITY or LOCATION, and a "
-    "zero there means that they cannot, not that they tried and failed."
+    "NUMERICAL from other digits. So Ours, Ours + C3 and B1 can never predict ENTITY or "
+    "LOCATION, and a zero there means that they cannot, not that they tried and failed."
 )
 
 # What a detection table must hold, so that a system that did not run is an error, not a gap
