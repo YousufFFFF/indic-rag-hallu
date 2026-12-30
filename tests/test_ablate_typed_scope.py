@@ -1,10 +1,13 @@
 """D-033: the typed-check scope ablation re-runs only the typed verifiers."""
 
+import contextlib
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from indichallu.data.schema import Record
 from indichallu.detection.aggregate import Thresholds
@@ -73,3 +76,29 @@ def test_choice_follows_cv_f1_and_ties_go_to_the_narrower_scope():
 
     assert ats.choose({"window": res(0.8), "passage": res(0.85), "all": res(0.84)}) == "passage"
     assert ats.choose({"window": res(0.8), "passage": res(0.8), "all": res(0.8)}) == "window"
+
+
+def test_the_ablation_keeps_the_source_runs_contradiction_threshold(monkeypatch, tmp_path):
+    """D-083: the threshold is fixed per NLI model, so it is not searched again here."""
+    th = {"entail": 0.6, "contradict": 0.35, "overlap": 0.0}
+    summary = {
+        "run_id": "r",
+        "dataset": {"lang": "hi"},
+        "protocol": {"threshold_objective": "macro_response_f1"},
+        "detection_val": {"ours_c2": {"in_sample": {"thresholds": th}}},
+    }
+    (tmp_path / "summary.json").write_text(json.dumps(summary), "utf-8")
+    (tmp_path / "config.yaml").write_text("seed: 13\n", "utf-8")
+    (tmp_path / "ours_c2.val.in_sample.jsonl").write_text("", "utf-8")
+
+    class Reached(Exception):
+        pass
+
+    def evaluate(records, objective, k, **kwargs):
+        raise Reached(kwargs)
+
+    monkeypatch.setattr(ats, "start_run", lambda *a, **k: contextlib.nullcontext())
+    monkeypatch.setattr(ats, "evaluate", evaluate)
+    with pytest.raises(Reached) as seen:
+        ats.main(["--run", str(tmp_path), "--system", "ours_c2"])
+    assert seen.value.args[0] == {"contradict": 0.35}

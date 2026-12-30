@@ -10,7 +10,8 @@ Response level (RAGTruth-style):
 * gold: ``labels.response == "hallucinated"``;
 * predicted label: any claim whose verdict is not SUPPORTED;
 * predicted score: the maximum claim hallucination score, where a claim's score is
-  ``1 - entail`` if NLI scores are present, else 1.0 for a non-SUPPORTED verdict and
+  ``1 - entail`` if NLI scores are present (the highest entailment of any passage, so the
+  score depends on no threshold; D-083), else 1.0 for a non-SUPPORTED verdict and
   0.0 for SUPPORTED. A response with no claims scores 0.0.
 
 Claim-level and per-type evaluation work on spans: see :mod:`indichallu.eval.spans`.
@@ -68,6 +69,8 @@ def claim_score(claim: Claim) -> float:
     the most likely hallucinations (T48)."""
     if claim.typed_spans:
         return 1.0
+    if claim.passage_scores:  # not ``scores``: that passage can depend on a threshold (D-083)
+        return 1.0 - max(s.entail for s in claim.passage_scores)
     if claim.scores is not None:
         return 1.0 - claim.scores.entail
     return 0.0 if claim.verdict is Verdict.SUPPORTED else 1.0

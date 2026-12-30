@@ -75,6 +75,22 @@ def test_deciding_again_keeps_the_link_rule():
     assert strict.verdict is Verdict.UNSUPPORTED and strict.best_passage_id == "lamps"
 
 
+def test_auroc_does_not_depend_on_the_contradiction_threshold():
+    """The verdict moves between two passages; the hallucination score stays (D-083)."""
+
+    class TwoPassages:
+        def predict(self, pairs):
+            hit, other = [0.05, 0.05, 0.9], [0.4, 0.5, 0.1]
+            return np.array([hit if "गांधी" in p else other for p, _ in pairs])
+
+    out = Detector(TwoPassages(), "hi", TH, overlap_idf=IDF, link="overlap").detect(record())
+    strict = redecide(out, Thresholds(0.5, 0.95))
+    assert out.claims[0].verdict is Verdict.CONTRADICTED
+    assert strict.claims[0].verdict is Verdict.UNSUPPORTED
+    assert out.claims[0].scores != strict.claims[0].scores
+    assert response_prediction(out) == response_prediction(strict) == (True, pytest.approx(0.6))
+
+
 def cell(pid, entail, contradict, overlap):
     return PassageScores(
         passage_id=pid,

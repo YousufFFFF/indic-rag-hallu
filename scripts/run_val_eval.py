@@ -69,7 +69,7 @@ from indichallu.detection.detector import (
     nli_record,
 )
 from indichallu.detection.overlap import IdfTable
-from indichallu.detection.tune import redecide, tune_thresholds
+from indichallu.detection.tune import DEFAULT_GRID, redecide, tune_thresholds
 from indichallu.eval.detection import response_level_metrics
 from indichallu.eval.fairness import by_language
 from indichallu.eval.final import tree_hashes
@@ -140,6 +140,11 @@ def source_id(record: Record) -> str:
     return record.id.removesuffix("-off")
 
 
+def contradict_grid(value: float | None) -> Sequence[float]:
+    """The contradiction thresholds to search: the given one alone, or the whole grid."""
+    return DEFAULT_GRID if value is None else (value,)
+
+
 class Guard(NamedTuple):
     """How the evidence-overlap guard is calibrated under CV (T65, D-038)."""
 
@@ -165,8 +170,10 @@ def cross_validated(
     objective: str,
     overlap: float = 0.0,
     guard: Guard | None = None,
+    contradict: float | None = None,
 ) -> tuple[list[Record], list[dict]]:
-    """Each fold decided with thresholds tuned on the other folds (D-032). With a ``guard``
+    """Each fold decided with thresholds tuned on the other folds (D-032); ``contradict`` as in
+    :func:`evaluate`. With a ``guard``
     (T65), the evidence-overlap threshold is also chosen per fold by D-038's rule from the
     training folds alone (:func:`fold_overlap`); otherwise it is the fixed ``overlap``."""
     if k < 2:
@@ -183,7 +190,9 @@ def cross_validated(
         tau, how = overlap, None
         if guard is not None:
             tau, how = fold_overlap(rest, guard)
-        th, _ = tune_thresholds(rest, objective=objective, overlap=tau)
+        th, _ = tune_thresholds(
+            rest, contradict_grid=contradict_grid(contradict), objective=objective, overlap=tau
+        )
         out += [redecide(r, th) for r in held]
         info = {"fold": f, "n_held_out": len(held), "thresholds": asdict(th)}
         if how is not None:
@@ -233,19 +242,24 @@ def evaluate(
     overlap: float = 0.0,
     offtopic: Sequence[Record] | None = None,
     guard: Guard | None = None,
+    contradict: float | None = None,
 ) -> dict:
-    """In-sample and cross-validated metrics of one system on val (D-032). ``overlap`` is a
-    fixed evidence-overlap threshold (0 = off). With ``offtopic`` records and a ``guard``
-    the threshold is chosen by D-038's rule instead: in-sample from all of val and its
+    """In-sample and cross-validated metrics of one system on val (D-032). ``contradict`` is
+    the fixed contradiction threshold of the system's NLI model (D-083): the objective counts
+    UNSUPPORTED and CONTRADICTED alike, so a search (``None``) returns an arbitrary value.
+    ``overlap`` is a fixed evidence-overlap threshold (0 = off). With ``offtopic`` records and
+    a ``guard`` the threshold is chosen by D-038's rule instead: in-sample from all of val and its
     off-topic records, under CV per training fold (:func:`fold_overlap`)."""
     if (offtopic is None) != (guard is None):
         raise ValueError("the guard needs both its off-topic records and its calibration")
     scored = answered(records)
     if offtopic is not None:
         overlap, _ = choose_overlap(answered(offtopic), scored)
-    th, grid = tune_thresholds(scored, objective=objective, overlap=overlap)
+    th, grid = tune_thresholds(
+        scored, contradict_grid=contradict_grid(contradict), objective=objective, overlap=overlap
+    )
     in_sample = [redecide(r, th) for r in scored]
-    cv, folds = cross_validated(scored, k, objective, overlap, guard)
+    cv, folds = cross_validated(scored, k, objective, overlap, guard, contradict)
     return {
         "in_sample": {"thresholds": asdict(th), **metrics(in_sample)},
         "cross_validated": {"k": k, "folds": folds, **metrics(cv)},
@@ -745,6 +759,9 @@ def main(argv: list[str] | None = None) -> int:
 
         # 4. thresholds and metrics
         results = {}
+        contradict = dict.fromkeys(systems, start_th.contradict)  # per NLI model (D-083)
+        if args.c3:
+            contradict |= {name: c3_cfg["contradict"] for name in systems if "c3" in name}
         for name, records in systems.items():
             res = evaluate(
                 records,
@@ -752,6 +769,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.folds,
                 offtopic=guard_offtopic.get(name),
                 guard=Guard(idf, args.seed) if name in guard_offtopic else None,
+                contradict=contradict[name],
             )
             decided = res.pop("_decided")
             write_jsonl(decided["cross_validated"], run.path(f"{name}.val.cv.jsonl"))

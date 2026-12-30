@@ -1377,5 +1377,50 @@ answers, "gold text is in the shown passages" is a stand-in for
 - **B1 and B4 keep the off-the-shelf NLI model.** They are baselines and must not profit from our training.
 - **Not a fair comparison on synthetic data.** C3's training pairs contain number and date errors made by the same injection code as the val and test pilot sets. The passages differ (train only), but the kind of error is the same, so a gain there partly shows that C3 knows our injections. The result tables say so. The human-labelled answers (T71) are the fair test.
 - **What to look at in T64.** CONTRADICTED verdicts, because MuRIL ranked contradictions worse than IndicBERTv2 (D-053); the off-topic answers, since C3 was trained on off-topic pairs and the guard may add less; and faithful answers that are now flagged.
-- **Found while connecting it: contradictions are lost between the windows.** A passage gets the scores of its most entailing window (D-027). For ten Hindi val answers with one injected error, the fine-tuned aligner gave a window of the gold passage P(contradiction) of 0.98 in nine, but in eight of these an unrelated window had a slightly higher P(entailment), about 0.01, and its scores were kept. Such a claim comes out UNSUPPORTED instead of CONTRADICTED. This is a look at ten answers, not a measurement. The rule is unchanged here; whether to change it is decided on its own, before the T64 val runs.
+- **Found while connecting it: contradictions are lost between the windows.** A passage gets the scores of its most entailing window (D-027). For ten Hindi val answers with one injected error, the fine-tuned aligner gave a window of the gold passage P(contradiction) of 0.98 in nine, but in eight of these an unrelated window had a slightly higher P(entailment), about 0.01, and its scores were kept. Such a claim comes out UNSUPPORTED instead of CONTRADICTED. This is a look at ten answers, not a measurement. The rule is unchanged here; whether to change it is decided on its own, before the T64 val runs. (Decided in D-083: it stays.)
 - **Not switched yet.** The demo and `run_pipeline.py` keep the off-the-shelf aligner until T64 has decided.
+
+## D-083 · Which contradiction a CONTRADICTED verdict reads: the rule for choosing, and the threshold (2026-12-31, T64, before any score was computed)
+
+- **Two problems.**
+  1. A passage gets the scores of its most entailing window (D-027). A contradiction in another window is lost, even when an unrelated window won by 0.01 of entailment (D-082, seen in 8 of 10 answers looked at).
+  2. **The `contradict` threshold was never really tuned.** The objective is response F1 (D-028), and its tie-breaks count UNSUPPORTED and CONTRADICTED as the same prediction. Every value therefore ties and the first one on the grid is returned: 0.05 in all of `results/m1/val_hi.json`.
+- **What is not at stake.** Whether an answer is flagged, response F1 and span F1. SUPPORTED is still decided first, from entailment alone, so a contradiction elsewhere cannot hide a window that states the claim (the reason for D-027).
+- **Candidates** for the contradiction of a claim:
+
+  | Rule | Reads |
+  |---|---|
+  | `entailing` (now) | the most entailing window of each passage; the highest over the passages |
+  | `linked` | every window of the passage the claim links to (D-081) |
+  | `any` | every window of every passage |
+
+  A window split into token chunks counts with its highest chunk.
+- **Data: claims of the translated RAGTruth val answers**, all nine languages, cut as the detector cuts them. People marked each error in the English originals as a conflict with the passages or as baseless (not in them). That is the line between CONTRADICTED and UNSUPPORTED. The val pilots are not used: their errors are injected by the code that also made C3's training pairs, and they hold no baseless claim.
+  - A claim that overlaps a conflict span is a conflict; one that overlaps only baseless spans is baseless. Every conflict claim is used (26 to 35 per language) and 60 baseless ones per language, drawn with a seed.
+  - Answers that share a passage with a train answer are left out, as in D-053.
+- **Decision rule** (`configs/eval/contradiction.yaml`, `scripts/contradiction_rule.py`).
+  - **Measure:** AUROC of the contradiction score, conflict against baseless, averaged over the nine languages, for the off-the-shelf aligner and for C3; then the mean of the two. One rule for both, so that two systems still differ in the weights alone (D-082).
+  - **Intervals:** 95%, from 2,000 resamples of the source questions. All translations of a question, and all answers to it, stay together.
+  - `linked` or `any` replaces the current rule only if the interval of its gain over it lies above zero. If both do and the interval of their difference contains zero, `linked` is taken, because it reads the passage the reader is shown. If the difference is clear, the better one is taken.
+- **Threshold.** One per aligner for all languages: the grid value with the highest balanced accuracy, conflict against baseless, averaged over the languages; ties go to the higher value. It goes into the detection configs and is **no longer searched on the pilots**. This is done even if the current rule stays.
+- **Limits, known before the result.**
+  - The nine languages hold translations of the same few conflict errors, so there are far fewer independent cases than claims; the intervals show it.
+  - C3 was trained on RAGTruth train answers and selected on these val answers (on entailment, D-053), so its level here is not a fair comparison with the off-the-shelf aligner. The comparison between rules is within each aligner.
+  - Ranking conflict pairs is hard for both: 0.65 (C3) and 0.53 (off the shelf) against all other pairs in `aligner_selection.json`. If every rule stays near 0.5, the verdict cannot be trusted for natural conflicts whatever the rule, and the outcome has to say so.
+- **Outcome (2026-12-31): the current rule stays** (`results/m1/contradiction_rule.json`; both runs on commit aff0152, 815 claims from 86 source questions). Neither candidate is reliably better.
+
+  | Macro AUROC, conflict against baseless | `entailing` (now) | `linked` | `any` |
+  |---|---|---|---|
+  | Off-the-shelf aligner | 0.544 | 0.505 | 0.526 |
+  | C3 (MuRIL) | 0.590 | 0.573 | 0.591 |
+  | Mean of the two | 0.567 | 0.539 | 0.559 |
+  | Gain over the current rule, 95% interval | | −0.096 to 0.041 | −0.038 to 0.024 |
+
+  - **The finding of D-082 does not carry over.** Contradictions were lost for injected number and date errors in ten answers. On errors that models really made, reading every window finds more contradictions for baseless claims as well, so nothing is gained. The injected case is not used to overrule this: it is the pattern C3 was trained on.
+  - **Neither aligner tells the two kinds of error apart well.** The mean of the current rule is 0.567, with an interval that contains 0.5 (0.488 to 0.648).
+  - **Thresholds:** 0.35 for the off-the-shelf aligner and 0.20 for C3, in `m1.yaml`, `m1_entity.yaml` and `c3_muril.yaml`. Balanced accuracy is only 0.534 and 0.529 there, and for C3 the choice hardly matters: 0.05 gives 0.529 as well. At 0.35 the off-the-shelf aligner calls 49% of the conflict claims contradictions, but 43% of the baseless ones too. C3 at 0.20 calls 10% and 4%.
+  - These shares are over all marked claims. The detector reaches this step only for claims that are not SUPPORTED.
+  - **Passages with equal word overlap.** The linked passage is needed before there is a verdict, so `linked` breaks ties by entailment and not by contradiction. This concerns 4 of the 275 conflict claims and 97 of the 540 baseless ones. Reading the highest contradiction among the tied passages would raise the AUROC of `linked` only through those 4, too little to lift the lower end of its interval (−0.096) above zero. The detector's own tie-break for a claim that is already CONTRADICTED is slightly different (the passage with the highest contradiction in its most entailing window) and was not measured.
+  - **AUROC no longer depends on a threshold.** Found in the review of this change: the hallucination score of a CONTRADICTED claim read the entailment of the most contradicting passage, so the contradiction threshold moved AUROC, and two systems with different thresholds were not compared fairly. A claim's score is now 1 minus its highest entailment over all passages (typed mismatches still score 1). On the stored Hindi val run (cross-validated) AUROC goes from 0.668 to 0.689 for ours, from 0.603 to 0.638 for B1, and stays 0.945 for ours + C2. On the M0 test run it changes by 0.0004 or less. The committed M0 and M1 tables keep the old score; T64 replaces the M1 ones.
+  - **What changes.** `run_val_eval.py` no longer searches the contradiction threshold; it uses the value of the NLI model. Which answers are flagged does not change. The committed val summaries and the demo keep the old 0.05 until T64 replaces them.
+  - **What to claim.** SUPPORTED against not supported is the result to report. CONTRADICTED against UNSUPPORTED is a weak hint for errors that models make on their own. The human labels of T68–T70 record the same distinction (`relation`), so T71 can measure it on natural Indic answers.

@@ -29,8 +29,9 @@ LABELS = ("entailment", "neutral", "contradiction")
 
 class NLIModel(Protocol):
     """An NLI model. A model that splits long premises (:class:`HFNLIModel`) also offers
-    ``predict_with_pieces(pairs) -> (probs, premise_text_scored)``; :class:`Aligner` uses
-    it when present so the typed verifiers see exactly the text that was scored."""
+    ``predict_with_pieces(pairs) -> (probs, premise_text_scored, max_contradiction)``;
+    :class:`Aligner` uses it when present so the typed verifiers see exactly the text that was
+    scored and no piece's contradiction is lost."""
 
     def predict(self, pairs: Sequence[tuple[str, str]]) -> np.ndarray:
         """(n, 3) probabilities in the order entail, neutral, contradict."""
@@ -140,10 +141,13 @@ class HFNLIModel:
     def predict(self, pairs: Sequence[tuple[str, str]]) -> np.ndarray:
         return self.predict_with_pieces(pairs)[0]
 
-    def predict_with_pieces(self, pairs: Sequence[tuple[str, str]]) -> tuple[np.ndarray, list[str]]:
+    def predict_with_pieces(
+        self, pairs: Sequence[tuple[str, str]]
+    ) -> tuple[np.ndarray, list[str], np.ndarray]:
         """:meth:`predict`, plus the premise text each row was scored on: the premise itself,
         or its most entailing token chunk when it had to be split to fit ``max_length``
-        (first on ties). The typed verifiers then check the same text (Codex on #38)."""
+        (first on ties). The typed verifiers then check the same text (Codex on #38). Last,
+        the highest contradiction of any of its chunks (D-083)."""
         expanded, owner = [], []
         for i, (premise, hypothesis) in enumerate(pairs):
             for piece in self._fit(premise, hypothesis):
@@ -173,7 +177,9 @@ class HFNLIModel:
         for (piece, _), row, i in zip(expanded, probs, owner, strict=True):
             if i not in top or row[0] > top[i]:  # same rule as reduce_max_entail
                 top[i], chosen[i] = row[0], piece
-        return reduce_max_entail(probs, owner, len(pairs)), chosen
+        contradict = np.zeros(len(pairs))
+        np.maximum.at(contradict, owner, probs[:, 2])
+        return reduce_max_entail(probs, owner, len(pairs)), chosen, contradict
 
 
 CHUNK_OVERLAP = 32  # tokens shared by consecutive premise chunks
@@ -268,14 +274,17 @@ class Aligner:
         window_sentences: int = 3,
         ascii_digits: bool = True,
         window_stride: int = 1,
+        max_contradict: bool = False,
     ):
         self.nli, self.lang = nli, lang
+        self.max_contradict = max_contradict  # also keep each passage's highest (D-083)
         self.window_sentences, self.ascii_digits = window_sentences, ascii_digits
         self.window_stride = window_stride
         self._windows: dict[str, list[str]] = {}  # normalised, as the NLI model sees them
         self._raw_windows: dict[str, list[str]] = {}  # original text, for the typed verifiers
         self._pair_cache: dict[tuple[str, str], np.ndarray] = {}  # identical pairs scored once
         self._piece_cache: dict[tuple[str, str], str] = {}  # premise text each pair was scored on
+        self._contradict_cache: dict[tuple[str, str], float] = {}  # highest over its chunks
 
     def _norm(self, text: str) -> str:
         return normalize(text, self.lang, ascii_digits=self.ascii_digits).text
@@ -294,12 +303,14 @@ class Aligner:
         if todo:
             with_pieces = getattr(self.nli, "predict_with_pieces", None)
             if with_pieces is not None:  # HFNLIModel: which token chunk was scored
-                rows, pieces = with_pieces(todo)
+                rows, pieces, contradict = with_pieces(todo)
             else:  # a model that never splits premises
                 rows, pieces = self.nli.predict(todo), [premise for premise, _ in todo]
-            for pair, row, piece in zip(todo, rows, pieces, strict=True):
+                contradict = [row[2] for row in rows]
+            for pair, row, piece, c in zip(todo, rows, pieces, contradict, strict=True):
                 self._pair_cache[pair] = np.asarray(row, dtype=float)
                 self._piece_cache[pair] = piece
+                self._contradict_cache[pair] = float(c)
         return np.array([self._pair_cache[p] for p in pairs]) if pairs else np.zeros((0, 3))
 
     def score(
@@ -328,6 +339,9 @@ class Aligner:
         index = {o: k for k, o in enumerate(dict.fromkeys(owners))}
         reduced = reduce_max_entail(probs, [index[o] for o in owners], len(index))
         best = {o: reduced[k] for o, k in index.items()}
+        highest: dict[tuple[int, int], float] = {}  # contradiction in any window (D-083)
+        for pair, o in zip(pairs, owners, strict=True):
+            highest[o] = max(highest.get(o, 0.0), self._contradict_cache[pair])
         best_pair: dict[tuple[int, int], int] = {}
         top: dict[tuple[int, int], float] = {}
         for k, (row, o) in enumerate(zip(probs, owners, strict=True)):
@@ -356,6 +370,11 @@ class Aligner:
                         entail=e / total,
                         neutral=n / total,
                         contradict=c / total,
+                        max_contradict=(
+                            min(1.0, max(c / total, highest[(ci, pi)]))
+                            if self.max_contradict
+                            else None
+                        ),
                     )
                 )
             out.append(row)

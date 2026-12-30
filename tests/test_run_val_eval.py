@@ -394,6 +394,27 @@ def test_smoke_records_have_the_longest_evidence_one_question_per_passage():
     assert rve.smoke_set(records, 99) == [r for r in records if "q000002-q" not in r.id]
 
 
+def test_a_fixed_contradiction_threshold_flags_the_same_answers():
+    """D-083: the objective cannot tell its values apart, so fixing it costs nothing."""
+
+    class ContradictSome:
+        def predict(self, pairs):
+            hit, miss = [0.9, 0.05, 0.05], [0.2, 0.5, 0.3]  # 0.3: contradicted at 0.05 only
+            return np.array([miss if " 5" in h else hit for _, h in pairs])
+
+    det = Detector(ContradictSome(), "hi", Thresholds(0.5, 0.5), refusals="separate")
+    records = [det.detect(r) for r in pilot()]
+    search = rve.evaluate(records, "macro_response_f1", 2)
+    fixed = rve.evaluate(records, "macro_response_f1", 2, contradict=0.35)
+    assert search["in_sample"]["thresholds"]["contradict"] == 0.05  # the first of the grid
+    folds = [f["thresholds"] for f in fixed["cross_validated"]["folds"]]
+    assert {t["contradict"] for t in [fixed["in_sample"]["thresholds"], *folds]} == {0.35}
+    for part in ("in_sample", "cross_validated"):
+        a, b = search[part], fixed[part]
+        assert a["response"] == b["response"] and a["spans"] == b["spans"]
+    assert search["in_sample"]["thresholds"]["entail"] == fixed["in_sample"]["thresholds"]["entail"]
+
+
 def test_speed_summarises_timed_records_only():
     assert rve.speed([2.0, 4.0], [100, None]) == {
         "records_timed": 2,
@@ -420,10 +441,11 @@ def test_the_fine_tuned_aligner_scores_the_same_claims_as_ours(monkeypatch, tmp_
         "load_nli",
         lambda cfg: EntailNone() if cfg["nli"]["model_id"] == str(folder) else EntailAll(),
     )
-    fake, seen = rve.evaluate, []
+    fake, seen, cutoffs = rve.evaluate, [], []
 
-    def evaluate(rs, *args, offtopic=None, **kwargs):
+    def evaluate(rs, *args, offtopic=None, contradict=None, **kwargs):
         seen.append((rs, offtopic))
+        cutoffs.append(contradict)
         return fake(rs)
 
     monkeypatch.setattr(rve, "evaluate", evaluate)
@@ -436,11 +458,13 @@ def test_the_fine_tuned_aligner_scores_the_same_claims_as_ours(monkeypatch, tmp_
     names += ["ours_c2_c3", "ours_c3", "ours_c2_c3_guard"]
     assert set(summary["detection_val"]) == set(summary["offtopic"]["systems"]) == set(names)
     by_name = dict(zip(names, seen, strict=True))
+    fixed = dict(zip(names, cutoffs, strict=True))
     for name, (rs, offtopic) in by_name.items():
         claims = [c for r in rs for c in r.claims]
         assert {c.scores.entail for c in claims} == {0.1 if "c3" in name else 0.9}
         assert any(c.typed_spans for c in claims) == ("c2" in name)
         assert (offtopic is not None) == name.endswith("guard")
+        assert fixed[name] == (0.20 if "c3" in name else 0.35)  # per NLI model (D-083)
         if name != "b1_sentence_nli":
             assert [[(c.start, c.end) for c in r.claims] for r in rs] == [
                 [(c.start, c.end) for c in r.claims] for r in by_name["ours_c2"][0]

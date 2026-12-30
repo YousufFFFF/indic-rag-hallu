@@ -10,6 +10,11 @@ re-running the NLI model. Two objectives:
   response-level F1; ties go to pooled response-level F1, then span F1, then the higher
   entailment threshold. Span metrics are reported but not optimised.
 
+Neither objective can choose the contradiction threshold: both count UNSUPPORTED and
+CONTRADICTED as the same prediction, so all its values tie and the first is returned. Since
+D-083 the M1 runs pass one fixed value per NLI model (``contradict_grid=(value,)``), chosen on
+claims labelled as conflict or baseless; M0 results keep the search.
+
 Which one a run uses comes from its evaluation protocol (``configs/eval/``). The tuned
 values are recorded in docs/DECISIONS.md and reported.
 """
