@@ -16,6 +16,8 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CHECKPOINTS = REPO_ROOT / "models" / "aligner"  # gitignored
 ENV = "INDICHALLU_ALIGNERS"  # another folder, e.g. a private Kaggle dataset
+# never read by from_pretrained: the model card (scripts/make_model_card.py) and system files
+IGNORED = {"README.md", ".DS_Store", "desktop.ini", "Thumbs.db"}
 
 
 def candidate_folders(run_id: str) -> list[Path]:
@@ -30,14 +32,15 @@ def candidate_folders(run_id: str) -> list[Path]:
 def find_checkpoint(c3: Mapping[str, Any]) -> Path:
     """The folder with exactly the pinned files; ``ValueError`` if there is none, or if the
     first folder that has them holds other content. Anything else in the folder is refused too:
-    ``from_pretrained`` reads optional files (an adapter, extra tokens) that no hash covers."""
+    ``from_pretrained`` reads optional files (an adapter, extra tokens) that no hash covers.
+    Only the model card and system files (``IGNORED``) may be there."""
     if not c3.get("files"):
         raise ValueError("the C3 config pins no checkpoint files")
     folders = candidate_folders(c3["run_id"])
     for folder in folders:
         if not all((folder / name).is_file() for name in c3["files"]):
             continue
-        if extra := sorted({p.name for p in folder.iterdir()} - set(c3["files"])):
+        if extra := sorted({p.name for p in folder.iterdir()} - set(c3["files"]) - IGNORED):
             raise ValueError(f"{folder} holds files the C3 config does not pin: {extra}")
         for name, expected in c3["files"].items():
             with (folder / name).open("rb") as f:
