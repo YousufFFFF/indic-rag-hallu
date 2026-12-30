@@ -97,7 +97,7 @@ def test_passages_with_equal_overlap_are_told_apart_by_entailment():
             overlap=0.5,
         )
 
-    row = [cell("a", 0.2, 0.1, 0.15), cell("b", 0.1, 0.8, 0.9)]  # CodeRabbit's case on #191
+    row = [cell("b", 0.1, 0.8, 0.9), cell("a", 0.2, 0.1, 0.15)]  # CodeRabbit's case on #191
     assert cr.candidate_scores(row) == {"entailing": 0.8, "linked": 0.15, "any": 0.9}
 
 
@@ -183,13 +183,14 @@ def test_the_threshold_is_chosen_before_rounding():
 
 
 def test_float_noise_does_not_break_a_tie():
-    """(0.5 + 1 - 0.3) / 2 and (0.4 + 1 - 0.2) / 2 are both 0.6; the higher threshold wins."""
+    """Both thresholds have balanced accuracy 0.6, one of them as 0.6000000000000001; the higher
+    threshold still wins (Claude's case on #191)."""
 
     def claims(rel, scores):
         return [{"lang": "hi", "relation": rel, "scores": {"any": s}} for s in scores]
 
-    data = claims("conflict", [0.5] * 4 + [0.3] + [0.1] * 5)
-    data += claims("baseless", [0.5] * 2 + [0.3] + [0.1] * 7)
+    data = claims("conflict", [0.5] * 5 + [0.3] + [0.1] * 4)
+    data += claims("baseless", [0.5] * 3 + [0.3] + [0.1] * 6)
     best, table = cr.threshold(data, "any", [0.2, 0.4])
     assert [t["balanced_accuracy"] for t in table] == [pytest.approx(0.6)] * 2
     assert best == 0.4
