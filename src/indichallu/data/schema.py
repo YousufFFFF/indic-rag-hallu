@@ -158,6 +158,9 @@ class PassageScores(NLIScores):
     # IDF-weighted share of the claim's words found in this passage alone (D-081); the claim
     # links to the highest. None = not computed: the claim then links by its NLI scores.
     overlap: Prob | None = None
+    # The highest contradiction in ANY window of this passage; ``contradict`` is that of the most
+    # entailing window (D-027). None = not computed (D-083).
+    max_contradict: Prob | None = None
 
 
 class TypedChecks(_Strict):

@@ -255,7 +255,7 @@ class SentenceChunkNLI:
             best = max(chunks, key=share)  # first on ties
             rows.append([0.9, 0.05, 0.05])  # entails anyway (the M0 failure)
             pieces.append(best)
-        return np.array(rows), pieces
+        return np.array(rows), pieces, np.array([r[2] for r in rows])
 
     def predict(self, pairs):
         return self.predict_with_pieces(pairs)[0]
@@ -311,7 +311,7 @@ class _Model:
         rows = []
         for premise, hyp in pairs:
             inside = all(w in premise.split() for w in hyp.split())
-            rows.append([4.0, 0.0, 0.0] if inside else [0.0, 4.0, 0.0])
+            rows.append([4.0, 0.0, 0.0] if inside else [0.0, 0.0, 4.0])
 
         class Out:
             logits = self.torch.tensor(rows)
@@ -326,8 +326,10 @@ def test_hf_model_reports_the_token_chunk_it_scored():
     m = object.__new__(HFNLIModel)  # no download: a stand-in tokenizer and model
     m.torch, m.tokenizer, m.model = torch, _Tok(), _Model(torch)
     m.order, m.max_length, m.batch_size, m.device = [0, 1, 2], 8, 4, "cpu"
-    probs, pieces = m.predict_with_pieces([("d e f a b c", "a b"), ("a b", "a b")])
+    probs, pieces, contradict = m.predict_with_pieces([("d e f a b c", "a b"), ("a b", "a b")])
     assert pieces == ["a b c", "a b"]  # budget 3 tokens: chunks "d e f" and "a b c"
+    # the chunk "d e f" contradicts: that is kept next to the scores of "a b c" (D-083)
+    assert contradict[0] > 0.9 and contradict[1] < 0.1 and probs[0, 2] < 0.1
     assert probs[0, 0] > 0.9 and np.allclose(
         probs, m.predict([("d e f a b c", "a b"), ("a b", "a b")])
     )

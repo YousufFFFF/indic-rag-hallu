@@ -1379,3 +1379,31 @@ answers, "gold text is in the shown passages" is a stand-in for
 - **What to look at in T64.** CONTRADICTED verdicts, because MuRIL ranked contradictions worse than IndicBERTv2 (D-053); the off-topic answers, since C3 was trained on off-topic pairs and the guard may add less; and faithful answers that are now flagged.
 - **Found while connecting it: contradictions are lost between the windows.** A passage gets the scores of its most entailing window (D-027). For ten Hindi val answers with one injected error, the fine-tuned aligner gave a window of the gold passage P(contradiction) of 0.98 in nine, but in eight of these an unrelated window had a slightly higher P(entailment), about 0.01, and its scores were kept. Such a claim comes out UNSUPPORTED instead of CONTRADICTED. This is a look at ten answers, not a measurement. The rule is unchanged here; whether to change it is decided on its own, before the T64 val runs.
 - **Not switched yet.** The demo and `run_pipeline.py` keep the off-the-shelf aligner until T64 has decided.
+
+## D-083 · Which contradiction a CONTRADICTED verdict reads: the rule for choosing, and the threshold (2026-12-31, T64, before any score was computed)
+
+- **Two problems.**
+  1. A passage gets the scores of its most entailing window (D-027). A contradiction in another window is lost, even when an unrelated window won by 0.01 of entailment (D-082, seen in 8 of 10 answers looked at).
+  2. **The `contradict` threshold was never really tuned.** The objective is response F1 (D-028), and its tie-breaks count UNSUPPORTED and CONTRADICTED as the same prediction. Every value therefore ties and the first one on the grid is returned: 0.05 in all of `results/m1/val_hi.json`.
+- **What is not at stake.** Whether an answer is flagged, response F1 and span F1. SUPPORTED is still decided first, from entailment alone, so a contradiction elsewhere cannot hide a window that states the claim (the reason for D-027).
+- **Candidates** for the contradiction of a claim:
+
+  | Rule | Reads |
+  |---|---|
+  | `entailing` (now) | the most entailing window of each passage; the highest over the passages |
+  | `linked` | every window of the passage the claim links to (D-081) |
+  | `any` | every window of every passage |
+
+  A window split into token chunks counts with its highest chunk.
+- **Data: claims of the translated RAGTruth val answers**, all nine languages, cut as the detector cuts them. People marked each error in the English originals as a conflict with the passages or as baseless (not in them). That is the line between CONTRADICTED and UNSUPPORTED. The val pilots are not used: their errors are injected by the code that also made C3's training pairs, and they hold no baseless claim.
+  - A claim that overlaps a conflict span is a conflict; one that overlaps only baseless spans is baseless. Every conflict claim is used (26 to 35 per language) and 60 baseless ones per language, drawn with a seed.
+  - Answers that share a passage with a train answer are left out, as in D-053.
+- **Decision rule** (`configs/eval/contradiction.yaml`, `scripts/contradiction_rule.py`).
+  - **Measure:** AUROC of the contradiction score, conflict against baseless, averaged over the nine languages, for the off-the-shelf aligner and for C3; then the mean of the two. One rule for both, so that two systems still differ in the weights alone (D-082).
+  - **Intervals:** 95%, from 2,000 resamples of the source questions. All translations of a question, and all answers to it, stay together.
+  - `linked` or `any` replaces the current rule only if the interval of its gain over it lies above zero. If both do and the interval of their difference contains zero, `linked` is taken, because it reads the passage the reader is shown. If the difference is clear, the better one is taken.
+- **Threshold.** One per aligner for all languages: the grid value with the highest balanced accuracy, conflict against baseless, averaged over the languages; ties go to the higher value. It goes into the detection configs and is **no longer searched on the pilots**. This is done even if the current rule stays.
+- **Limits, known before the result.**
+  - The nine languages hold translations of the same few conflict errors, so there are far fewer independent cases than claims; the intervals show it.
+  - C3 was trained on RAGTruth train answers and selected on these val answers (on entailment, D-053), so its level here is not a fair comparison with the off-the-shelf aligner. The comparison between rules is within each aligner.
+  - Ranking conflict pairs is hard for both: 0.65 (C3) and 0.53 (off the shelf) against all other pairs in `aligner_selection.json`. If every rule stays near 0.5, the verdict cannot be trusted for natural conflicts whatever the rule, and the outcome has to say so.
