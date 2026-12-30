@@ -411,6 +411,19 @@ def test_longest_batch_is_tried_and_changes_nothing(tmp_path, monkeypatch):
     assert torch.equal(weights[0], weights[1])
 
 
+def test_the_committed_c5_result_is_of_the_selected_aligner():
+    m1 = ROOT / "results" / "m1"
+    c5, sel = (
+        json.loads((m1 / f"{n}.json").read_text("utf-8"))
+        for n in ("c5_transfer", "aligner_selection")
+    )
+    assert (c5["candidate"], c5["same_commit"]) == (sel["selected"], True)
+    assert {sum(n.values()) for n in c5["train_langs"].values()} == {c5["train_pairs"]}
+    assert set(c5["train_langs"]["source-only"]) == {c5["source_lang"]} == {"hi"}
+    gaps = [c5["views"][c5["primary"]][lang]["gap"] for lang in c5["targets"]]
+    assert len(gaps) == 8 and c5["macro_gap_targets"] == pytest.approx(sum(gaps) / 8)
+
+
 def test_committed_config_is_d053():
     cfg, recipe, cands = ta.load_config()
     det = yaml.safe_load(ta.DETECTION.read_text("utf-8"))

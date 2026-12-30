@@ -973,6 +973,27 @@ Short ADR-style records of every non-obvious choice. Newest last. Each entry: co
   - No arm trained on one target language alone, so a language's in-language ceiling is not measured. `size-matched` holds about 1/9 of its pairs per language, so it is the multilingual reference at equal size, not the ceiling.
   - Val only. The detector-level C5 numbers on the synthetic test sets come with the one test run (T71), with the `source-only` checkpoint swapped in as the aligner.
 - **Weights.** Both checkpoints stay private with the other C3 checkpoints (CC BY-NC 4.0, D-053) and are not released unless the paper needs them.
+- **Outcome (2026-12-30): in one run per arm, the Hindi-only model scores 0.024 AUROC lower on average in the other languages, on RAGTruth val** (`results/m1/c5_transfer.json`; runs `20261229-212356-t73-c5-source-only-muril-base-f3dc5705` and `20261229-213725-t73-c5-size-matched-muril-base-da04f139`, commit 7731963, Kaggle T4). MuRIL, 14,441 pairs per arm, no non-finite loss. AUROC of P(entailment) on translated-RAGTruth val:
+
+  | Language | Resource class | Hindi only | Nine languages | Gap | 95% interval |
+  |---|---|---|---|---|---|
+  | gu | 1 | 0.700 | 0.733 | +0.033 | +0.013 to +0.050 |
+  | mr | 2 | 0.686 | 0.718 | +0.032 | +0.009 to +0.054 |
+  | ta | 3 | 0.712 | 0.737 | +0.025 | -0.001 to +0.050 |
+  | kn | 1 | 0.703 | 0.728 | +0.025 | +0.008 to +0.040 |
+  | bn | 3 | 0.713 | 0.733 | +0.020 | -0.000 to +0.041 |
+  | ml | 1 | 0.696 | 0.716 | +0.020 | -0.001 to +0.039 |
+  | te | 1 | 0.714 | 0.732 | +0.018 | -0.005 to +0.039 |
+  | pa | 2 | 0.701 | 0.717 | +0.016 | -0.010 to +0.042 |
+  | hi | (source) | 0.731 | 0.734 | +0.003 | -0.015 to +0.022 |
+
+  - **Mean gap over the eight target languages: +0.024.** All eight are positive; the interval leaves out zero in 3 (gu, kn, mr).
+  - **Closeness to Hindi does not show.** Marathi, the related language in the same script, has one of the two largest gaps. The intervals overlap, so the languages cannot be ranked.
+  - **Resource class:** Kendall's tau-b with the gap is 0 (n = 8, one run per arm; descriptive, no claim).
+  - **IndicXNLI dev does not show a cost that is specific to the other languages.** The mean gap over the targets is +0.028, but Hindi loses almost as much (+0.026). The nine-language arm may simply see more varied sentences; this was not tested. The two views disagree on this, and one run per arm cannot settle it.
+  - **IndicQA gaps are small** (-0.000 to +0.009; only the interval of te leaves out zero), and both arms are near the ceiling.
+  - **In these runs, more data helped more than the mix of languages.** On the selection metric (macro over all nine languages) the arms reach 0.706 and 0.727; the T63 model, with 8.6 times the pairs and training steps, reaches 0.818. That value is also the one the model was selected by.
+  - **Limits.** One training run per arm, and the intervals cover the val sample only, not the chance in training. The eight gaps are not independent: they come from the same two models, on machine translations of the same English data.
 
 ## D-057 · Attention kernel on the T4: repeat the key/value heads before SDPA (2026-12-16, T56/T58/T59)
 
